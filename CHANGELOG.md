@@ -4,6 +4,17 @@ Changes are grouped according to Keep a Changelog.
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-29
+
+### Changed
+
+- Share one preview distance and a four-state readiness button. Only use-ready states highlight the block.
+- Show a mouse icon for entity readiness. Its active halves use the configured lock color.
+
+### Removed
+
+- Remove the indicator selector and the two single-action color settings. Saving removes their legacy keys while preserving other settings.
+
 ## [2.1.0] - 2026-12-29
 
 ### Added
