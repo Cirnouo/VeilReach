@@ -122,6 +122,14 @@ public final class GuiTests {
         check(dialog.offset==0 && selection.equals(dialog.selected),"click track to top");
         System.out.println("DRAG PASS "+(dialog.entities?"entities":"blocks"));
     }
+    private static void typeQuery(String id) {
+        dialog.search.setValueWrapper("");
+        dialog.search.setFocusedWrapper(true);
+        id.codePoints().forEach(c->dialog.onCharTyped(new net.minecraft.client.input.CharacterEvent(c)));
+        dialog.filter();
+        check(dialog.query.equals(id) && !dialog.search.hasTooltip(),"full search without spurious length warning "+id);
+        check(dialog.offset==0 && dialog.rows.stream().anyMatch(r->r.id().equals(id)),"search result "+id);
+    }
     public static void blocks(Minecraft mc) {
         if (mc.gui.screen()==dialog) dialog.onKeyTyped(new net.minecraft.client.input.KeyEvent(41,0,0));
         check(mc.gui.screen()==settings,"return to settings before opening blocks");
@@ -130,6 +138,7 @@ public final class GuiTests {
         check(!dialog.entities,"block picker button");
         dragList();
         int total=dialog.selected.size();
+        typeQuery("minecraft:crafting_table");
         dialog.search.setValueWrapper("xyz_no_match_123");
         dialog.filter();
         check(dialog.rows.isEmpty(),"empty result");
@@ -215,11 +224,8 @@ public final class GuiTests {
             .anyMatch(r->r.id().equals("minecraft:painting")),"painting on screen while held");
         dialog.mouseReleased(mouse(thumbX,lastY));
         check(beforeDrag.equals(dialog.selected),"painting drag leaves selection unchanged");
-        dialog.search.setValueWrapper("minecraft:painting");
-        dialog.filter();
-        check(dialog.offset==0 && dialog.rows.size()==1 && dialog.rows.getFirst().id().equals("minecraft:painting"),
-            "painting search query="+dialog.query+" offset="+dialog.offset+" size="+dialog.rows.size()+
-            " rows="+dialog.rows.stream().limit(5).map(AllowlistDialog.Row::id).toList());
+        typeQuery("minecraft:painting");
+        check(dialog.rows.size()==1,"exact painting result");
         click(mc,dialog.width/2,dialog.top+10);
         check(dialog.selected.contains("minecraft:painting")!=beforeDrag.contains("minecraft:painting"),
             "toggle the filtered painting");

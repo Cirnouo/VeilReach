@@ -84,9 +84,9 @@ final class AllowlistDialog extends GuiDialogBase {
         offset=Math.clamp(offset,0,Math.max(0,rows.size()-count));
         search=new GuiTextFieldGeneric(dialogLeft+9,dialogTop+24,dialogWidth-18,17,font);
         search.setHint(net.minecraft.network.chat.Component.literal(label("search")));
-        addTextField(search,null);
-        // MaLiLib's shared STRING limit can shrink to the size of an unrelated field.
-        // Restore only this widget's capacity before restoring the previous query.
+        // A color field can lower MaLiLib's shared STRING limit to 12. A query accepts
+        // any text that fits this widget, including incomplete IDs, with no validation hint.
+        addTextField(search,field->{field.clearHoverTooltip();return true;});
         search.setMaxLength(256);
         search.setValueWrapper(query);
         search.setFocusedWrapper(true);
