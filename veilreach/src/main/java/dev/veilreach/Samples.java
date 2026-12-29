@@ -28,14 +28,14 @@ final class Samples {
             level=mc.level;
             models=current;
         }
-        if (type==EntityTypes.MARKER || type==EntityTypes.INTERACTION || type==EntityTypes.AREA_EFFECT_CLOUD
+        if (type==EntityTypes.LIGHTNING_BOLT || type==EntityTypes.MARKER || type==EntityTypes.INTERACTION || type==EntityTypes.AREA_EFFECT_CLOUD
                 || type==EntityTypes.BLOCK_DISPLAY || type==EntityTypes.TEXT_DISPLAY || type==EntityTypes.ITEM_DISPLAY)
             return null;
         try {
             EntityRenderState state;
-            if (type==EntityTypes.PLAYER) {
+            if (type==EntityTypes.PLAYER || type==EntityTypes.MANNEQUIN) {
                 var avatar=new AvatarRenderState();
-                if (mc.player!=null) avatar.skin=mc.player.getSkin();
+                if (type==EntityTypes.PLAYER && mc.player!=null) avatar.skin=mc.player.getSkin();
                 state=avatar;
             } else if (mc.level!=null) {
                 Entity entity=cache.computeIfAbsent(type,t->{
@@ -51,7 +51,7 @@ final class Samples {
             } else {
                 state=menu(type);
             }
-            if (state==null) return null;
+            if (state==null || (state instanceof PaintingRenderState painting && painting.variant==null)) return null;
             state.entityType=type;
             state.boundingBoxHeight=type.getHeight();
             state.boundingBoxWidth=type.getWidth();
