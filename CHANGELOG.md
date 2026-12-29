@@ -4,9 +4,18 @@ Changes are grouped according to Keep a Changelog.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-30
+
 ### Added
 
+- Show the attack and use readiness icon for blocks as well as entities.
+- Start vanilla block breaking on a locked attack press. Holding continues on the same block only, with instant breaking in creative mode.
 - Manage the Temurin 25 toolchain and Windows build, test, graphics and standalone tasks with mise.
+
+### Changed
+
+- Replace the preview state button with timed hover on the table or player. The icon follows the pointer inside the selected model.
+- Revalidate both action timers when a click finds a different target. Preserve independent use readiness on release over the same unbroken block.
 
 ## [2.1.1] - 2026-12-29
 
