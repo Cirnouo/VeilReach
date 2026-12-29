@@ -135,6 +135,9 @@ public final class Checks implements BlockGetter {
     }
 
     private void focus() {
+        var timer = new Focus();
+        for (int i=0;i<=5000;i+=500) check(timer.frame(1,2,i,5000)==i/5000f,"long dwell "+i);
+        check(timer.frame(2,3,5001,0)==1 && timer.consume(2,3,5001),"zero dwell when drawn");
         var f = new Focus();
         BlockPos p = x(2);
         check(f.frame(p,Blocks.CHEST,0,350)==0,"no instant arm");

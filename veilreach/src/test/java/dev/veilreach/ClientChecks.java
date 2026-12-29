@@ -55,6 +55,13 @@ final class ClientChecks {
         @Override public boolean isWithinEntityInteractionRange(Entity e, double extra) {
             return e.getInterpolatedBoundingBox(1).distanceToSqr(getEyePosition()) < (er+extra)*(er+extra);
         }
+        @Override public boolean isCreative() {return false;}
+        @Override public net.minecraft.world.item.component.AttackRange getAttackRangeWith(ItemStack item) {
+            return new net.minecraft.world.item.component.AttackRange(min, max, min, max, 0,1);
+        }
+        @Override public boolean cannotAttackWithItem(ItemStack held, int value) { return false; }
+        @Override public boolean swing(InteractionHand h, net.minecraft.world.item.component.SwingAnimation a, boolean b) { return true; }
+        float min, max;
         double er;
         double range;
     }
@@ -62,6 +69,8 @@ final class ClientChecks {
         Actor() { super(null,null); }
         AABB box;
         UUID uid;
+        @Override public boolean isAlive() { return true; }
+        @Override public boolean isAttackable() { return true; }
         boolean pickable;
         net.minecraft.world.entity.EntityType<?> type = net.minecraft.world.entity.EntityTypes.MINECART;
         @Override public net.minecraft.world.entity.EntityType<?> getType() { return type; }
@@ -131,6 +140,7 @@ final class ClientChecks {
         mc.player = user;
         user.range = 4.5;
         user.er = 3;
+        user.max = 3;
         user.xo = user.yo = user.zo = 0.5;
         set(user,Entity.class,"position",eye);
         set(user,Entity.class,"level",mc.level);

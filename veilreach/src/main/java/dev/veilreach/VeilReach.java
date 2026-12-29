@@ -47,7 +47,13 @@ public final class VeilReach {
         apply(value);
         return prefs.save(CONFIG);
     }
-    private static final Focus focus = new Focus();
+    private static final Focus focus = new Focus(), attackFocus = new Focus();
+    private static int ready;
+    private static void clearFocus() {
+        ready = 0;
+        focus.clear();
+        attackFocus.clear();
+    }
     private static final List<BlockPos> nearby = new ArrayList<>();
     private static int scannedTick = Integer.MIN_VALUE;
     private static boolean consumedPress;
@@ -56,7 +62,7 @@ public final class VeilReach {
     private VeilReach() {}
 
     private static void reset() {
-        focus.clear();
+        clearFocus();
         nearby.clear();
         scannedTick = Integer.MIN_VALUE;
         consumedPress = false;
@@ -94,7 +100,7 @@ public final class VeilReach {
             LOG.info("[VeilReach] Ready: enabled={}, key={}, dwell={}ms, range={}", prefs.enabled(), TOGGLE.saveString(),
                     prefs.dwellMs(), mc.player.blockInteractionRange());
         }
-        if (!active(mc)) focus.clear();
+        if (!active(mc)) clearFocus();
     }
 
     private static boolean active(Minecraft mc) {
@@ -114,7 +120,8 @@ public final class VeilReach {
         default void extractEntity(Minecraft mc, Entity entity, float partial, int alpha) {}
     }
 
-    private record Aim(Object key, Object kind, HitResult result) {}
+    private record Weapon(int id, Object item, Object range) {}
+    private record Aim(Object key, Object kind, HitResult result, boolean use, Weapon attack) {}
     private record Candidate(Entity entity, AABB box, AABB pickBox) {}
     private record Scene(List<Candidate> all, List<Candidate> blockers) {}
 
@@ -159,15 +166,20 @@ public final class VeilReach {
         EntityHitResult hit = firstEntity(candidates, eye, block == null ? end : block.result().getLocation());
         if (hit != null) {
             Entity e = hit.getEntity();
-            if (eye.distanceToSqr(hit.getLocation()) > entityReach * entityReach ||
-                    !mc.player.isWithinEntityInteractionRange(e, 0) ||
-                    !Targets.wallOnly(mc.level, ctx, eye, hit.getLocation())) return null;
-            return new Aim(e.getUUID(), e.getId(), hit);
+            if (!e.isAlive() || !Targets.wallOnly(mc.level, ctx, eye, hit.getLocation())) return null;
+            boolean use = eye.distanceToSqr(hit.getLocation()) <= entityReach * entityReach
+                    && mc.player.isWithinEntityInteractionRange(e, 0);
+            ItemStack held = mc.player.getMainHandItem();
+            var range = mc.player.getAttackRangeWith(held);
+            Weapon attack = e.isAttackable() && range.isInRange(mc.player, hit.getLocation())
+                && mc.player.isWithinAttackRange(held, e.getInterpolatedBoundingBox(1), 0)
+                ? new Weapon(e.getId(), held.getItem(), range) : null;
+            return use || attack != null ? new Aim(e.getUUID(), e.getId(), hit, use, attack) : null;
         }
         if (block == null || !block.behindWall() || !mc.level.getWorldBorder().isWithinBounds(block.pos())
             || eye.distanceToSqr(block.result().getLocation()) > reach * reach
             || !mc.player.isWithinBlockInteractionRange(block.pos(), 0.0)) return null;
-        return new Aim(block.pos(), block.block(), block.result());
+        return new Aim(block.pos(), block.block(), block.result(), true, null);
     }
 
     private static void scan(ClientLevel world, LocalPlayer player, Vec3 eye, double reach) {
@@ -251,7 +263,7 @@ public final class VeilReach {
             int alpha = Outline.textureAlpha(prefs, dist, vision);
             if (alpha > 0) textures.extractEntity(mc, entity, part, alpha);
         }
-        if (!drawn) focus.clear();
+        if (!drawn) clearFocus();
         if (drawn && !checkedOutline) {
             checkedOutline = true;
             LOG.info("[VeilReach] First behind-wall target acquired, outline submitted");
@@ -259,14 +271,30 @@ public final class VeilReach {
     }
 
     private static float progress(Minecraft mc, Aim aim) {
-        if (aim != null && !mc.player.isHandsBusy() && !mc.player.isUsingItem() && !mc.gameMode.isDestroying()) {
-            if (((KeyMappingAccessor)mc.options.keyUse).veilreach$queuedClicks() > 0)
-                return focus.pending(aim.key(), aim.kind(), Util.getMillis());
-            if (!mc.options.keyUse.isDown())
-                return focus.frame(aim.key(), aim.kind(), Util.getMillis(), prefs.dwellMs());
+        if (mc.player.isHandsBusy() || mc.player.isUsingItem() || mc.gameMode.isDestroying()) {
+            clearFocus();
+            return 0;
         }
-        focus.clear();
+        long now = Util.getMillis();
+        float use = step(focus, mc.options.keyUse, aim.key(), aim.use() ? aim.kind() : null, now);
+        float attack = step(attackFocus, mc.options.keyAttack, aim.key(), aim.attack(), now);
+        ready = (attack == 1 ? 1 : 0) | (use == 1 ? 2 : 0);
+        return Math.max(attack, use);
+    }
+
+    private static float step(Focus timer, KeyMapping key, Object target, Object kind, long now) {
+        if (kind != null) {
+            if (((KeyMappingAccessor)key).veilreach$queuedClicks() > 0)
+                return timer.pending(target, kind, now);
+            if (!key.isDown()) return timer.frame(target, kind, now, prefs.dwellMs());
+        }
+        timer.clear();
         return 0;
+    }
+
+    private static void consumed(int bit) {
+        if (!prefs.values().independentLocks) clearFocus();
+        else ready &= ~bit;
     }
 
     /** Return true only if vanilla should skip this particular use invocation. */
@@ -276,17 +304,18 @@ public final class VeilReach {
         consumedPress = false;
         LocalPlayer player = mc.player;
         if (player.isHandsBusy() || player.isUsingItem() || mc.gameMode.isDestroying()) {
-            focus.clear();
+            clearFocus();
             return false;
         }
         // A click cannot arm a target. Recast at the current tick to catch a changed
         // wall, a front container, a turn, a moved player or a change of reach.
         Vec3 eye = player.getEyePosition();
         double reach = player.blockInteractionRange(), er = player.entityInteractionRange();
-        if (vanillaWins(mc) || !Double.isFinite(reach) || !Double.isFinite(er)) { focus.clear(); return false; }
+        if (vanillaWins(mc) || !Double.isFinite(reach) || !Double.isFinite(er)) { clearFocus(); return false; }
         Aim hit = aimed(mc, CollisionContext.of(player), eye, 1, reach, er, entities(mc, eye, 1, prefs.values().visionDistance).blockers());
-        if (hit == null) { focus.clear(); return false; }
-        if (!focus.consume(hit.key(), hit.kind(), Util.getMillis())) return false;
+        if (hit == null) { clearFocus(); return false; }
+        if (!hit.use() || !focus.consume(hit.key(), hit.kind(), Util.getMillis())) return false;
+        consumed(2);
         consumedPress = true;
         InteractionHand hand = InteractionHand.MAIN_HAND;
         ItemStack held = player.getItemInHand(hand);
