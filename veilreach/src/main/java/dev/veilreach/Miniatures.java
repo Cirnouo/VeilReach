@@ -56,7 +56,7 @@ public final class Miniatures extends PictureInPictureRenderer<Miniatures.Group>
                     float scale=cell.size*.65f;
                     stack.scale(scale,scale,scale);
                     stack.rotateDegrees(Axis.ZP,180);
-                    stack.rotateDegrees(Axis.XP,28);
+                    stack.rotateDegrees(Axis.XP,-28);
                     stack.rotateDegrees(Axis.YP,35);
                     stack.translate(-.5,-.5,-.5);
                     b.submit(stack,isolated,LightCoordsUtil.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,0);

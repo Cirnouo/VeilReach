@@ -42,6 +42,7 @@ public final class GuiTests {
     public static void narrow(Minecraft mc,boolean narrow) {
         mc.options.guiScale().set(narrow?3:2);
         mc.resizeGui();
+        check((settings.width<492)==narrow,"window layout at scale "+mc.options.guiScale().get());
     }
     public static void blocks(Minecraft mc) {
         settings.dialog(false);

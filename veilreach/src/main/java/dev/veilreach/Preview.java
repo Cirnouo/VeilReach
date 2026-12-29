@@ -81,8 +81,16 @@ final class Preview implements ISliderCallback {
     }
     private static void cage(GuiGraphicsExtractor g,int x,int y,int size,Outline line,boolean avatar) {
         if ((line.color()>>>24)==0) return;
-        double pitch=Math.toRadians(avatar?0:28), yaw=Math.toRadians(avatar?20:35);
-        float radius=size*(avatar?.15f:.325f), halfHeight=avatar?size*.434f:radius;
+        if (avatar) {
+            int halfWidth=Math.round(size*.24f);
+            int halfHeight=Math.round(size*.44f);
+            int thickness=Math.max(1,Math.round(line.width()*.5f));
+            for (int n=0;n<thickness;n++)
+                g.outline(x-halfWidth-n,y-halfHeight-n,2*(halfWidth+n),2*(halfHeight+n),line.color());
+            return;
+        }
+        double pitch=Math.toRadians(-28), yaw=Math.toRadians(35);
+        float radius=size*.325f, halfHeight=radius;
         float[] px=new float[8],py=new float[8];
         for(int i=0;i<8;i++) {
             float dx=(i&1)==0?-radius:radius, dy=(i&2)==0?-halfHeight:halfHeight, dz=(i&4)==0?-radius:radius;
@@ -91,8 +99,7 @@ final class Preview implements ISliderCallback {
         }
         float thickness=Math.max(.65f,line.width()*.52f);
         for (int i=0;i<8;i++) for (int bit=1;bit<=4;bit*=2) {
-            if ((i&bit)!=0 || (avatar && bit==4)) continue;
-            if (avatar && bit==2 && i!=0 && i!=5) continue;
+            if ((i&bit)!=0) continue;
             float dx=px[i+bit]-px[i],dy=py[i+bit]-py[i];
             var pose=g.pose();
             pose.pushMatrix();

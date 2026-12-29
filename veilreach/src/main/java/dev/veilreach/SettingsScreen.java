@@ -113,8 +113,8 @@ public final class SettingsScreen extends GuiConfigsBase {
         button("done",width-83,height-26,75,this::accept);
     }
 
-    @Override public void drawContents(fi.dy.masa.malilib.render.GuiContext ctx,int mx,int my,float tick) {
-        super.drawContents(ctx,mx,my,tick);
+    @Override protected void drawScreenBackground(fi.dy.masa.malilib.render.GuiContext ctx,int mx,int my) {
+        super.drawScreenBackground(ctx,mx,my);
         preview.paint(ctx.getGuiGraphics());
     }
     void dialog(boolean entities) {

@@ -26,4 +26,4 @@ tutorialStep:none
 resourcePacks:$packs
 "@ | Set-Content -LiteralPath "$Run/options.txt" -Encoding utf8NoBOM
 $assets = (Resolve-Path -LiteralPath "$Instance/../../assets").Path
-@('--assetsDir',$assets,'--assetIndex','34','--width','1024','--height','640','--username','TestLocal','--accessToken','0','--disableMultiplayer','--disableChat')
+@('--assetsDir',$assets,'--assetIndex','34','--width','1088','--height','720','--username','TestLocal','--accessToken','0','--disableMultiplayer','--disableChat')
