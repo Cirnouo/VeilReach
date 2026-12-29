@@ -4,6 +4,8 @@ Changes are grouped according to Keep a Changelog.
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-29
+
 ### Fixed
 
 - Draw the painting row from the active painting atlas to prevent a crash when scrolling or searching the entity allowlist with More Culling enabled.
