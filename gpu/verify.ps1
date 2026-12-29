@@ -1,7 +1,7 @@
 param([string]$Run,[string]$Log)
 $ErrorActionPreference = 'Stop'
 if ($Log -notmatch 'VEILREACH GRAPHICS PASS') { throw 'Incomplete graphical run' }
-foreach ($event in 'SHARED PREVIEW PASS wide','SHARED PREVIEW PASS compact','PAINTING SEARCH PASS menu','PAINTING SEARCH PASS world','PAINTING DRAG PASS menu','PAINTING DRAG PASS world','SWITCHER PASS','NAME CHECK PASS','DRAG PASS blocks','DRAG PASS entities','GUI PASS','KEY EVENTS PASS','NATIVE ATTACK PASS','SETTINGS KEY PASS') {
+foreach ($event in 'SHARED PREVIEW PASS wide','SHARED PREVIEW PASS compact','PAINTING SEARCH PASS menu','PAINTING SEARCH PASS world','PAINTING DRAG PASS menu','PAINTING DRAG PASS world','SWITCHER PASS','NAME CHECK PASS','DRAG PASS blocks','DRAG PASS entities','GUI PASS','KEY EVENTS PASS','NATIVE ATTACK PASS','CREATIVE BREAK PASS','SURVIVAL BREAK PASS','TOOL CHANGE PASS','SETTINGS KEY PASS') {
     if ($Log -notmatch $event) { throw "Missing event $event" }
 }
 foreach ($name in 'menu-painting','world-painting','switcher','compact-switcher','menu-settings','localized','settings','blocks','types','menu-blocks','menu-types','compact','preview-1','preview-2','preview-3','preview-4','gallery','far','near','wall','entities') {
@@ -27,10 +27,16 @@ foreach ($mask in 0..3) {
         }
     } finally { $shot.Dispose() }
 }
-$hud=[Drawing.Bitmap]::new("$Run/screenshots/entities.png")
-try {
-    if (!(Test-LockPixel $hud 538 394) -or !(Test-LockPixel $hud 550 394)) { throw 'Both in-world mouse buttons should be lit' }
-} finally { $hud.Dispose() }
+foreach ($name in 'near','entities','mining','wall') {
+    $hud=[Drawing.Bitmap]::new("$Run/screenshots/$name.png")
+    try {
+        $attack=$name -ne 'wall'
+        $use=$name -in 'near','entities'
+        if ((Test-LockPixel $hud 538 394) -ne $attack -or (Test-LockPixel $hud 550 394) -ne $use) {
+            throw "Incorrect in-world mouse buttons in $name"
+        }
+    } finally { $hud.Dispose() }
+}
 Write-Host 'MOUSE ICON PASS all four previews and in-world HUD'
 if ($Log -match 'RELOAD PASS') {
     foreach ($name in 'preview-default','preview-pack','preview-restored','world-pack','world-restored') {

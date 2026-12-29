@@ -15,6 +15,9 @@ public final class KeyTests {
     private static void require(boolean ok,String message) {
         if (!ok) throw new AssertionError("keys: "+message);
     }
+    public static void onlyUse() {
+        require(VeilReach.readyButtons()==Cue.USE,"spear leaves only block use ready");
+    }
     public static void tap() {
         boolean before=VeilReach.settings().enabled();
         event(29,1); event(29,2); event(29,0);

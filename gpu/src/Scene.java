@@ -14,6 +14,18 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.client.player.RemotePlayer;
 public class Scene {
     static int cartId;
+    public static boolean testingMining;
+    static final BlockPos WALL=new BlockPos(0,101,2), TABLE=WALL.south(), REAR=TABLE.south();
+    static void pressMine(Minecraft mc) {
+        mc.options.keyAttack.setDown(true);
+        KeyMapping.click(mc.options.keyAttack.getDefaultKey());
+    }
+    static void verifyBreak(net.minecraft.world.level.Level level) {
+        if (!level.getBlockState(TABLE).isAir() || !level.getBlockState(WALL).is(Blocks.STONE_BRICKS)
+                || !level.getBlockState(REAR).is(Blocks.BARREL))
+            throw new AssertionError("Only the locked table may break: "+level.getBlockState(TABLE)
+                    +" / "+level.getBlockState(WALL)+" / "+level.getBlockState(REAR));
+    }
     static java.util.concurrent.CompletableFuture<Void> reload;
     static int state=0, calls=0;
     static long start=System.nanoTime(), next=0;
@@ -254,6 +266,81 @@ public class Scene {
             if (mc.level.getEntity(cartId)!=null) throw new AssertionError("Chest minecart not hit");
             if (mc.level.getBlockState(new BlockPos(0,101,2)).isAir()) throw new AssertionError("Wall damaged");
             System.out.println("NATIVE ATTACK PASS");
+            testingMining=true;
+            server.execute(()->{
+                var level=server.getPlayerList().getPlayers().getFirst().level();
+                level.setBlockAndUpdate(TABLE,Blocks.CRAFTING_TABLE.defaultBlockState());
+                level.setBlockAndUpdate(REAR,Blocks.BARREL.defaultBlockState());
+            });
+            state=400;next=ms+1300;return;
+        }
+        if(state==400) {
+            pressMine(mc);
+            state=401;next=ms+950;return;
+        }
+        if(state==401) {
+            mc.options.keyAttack.setDown(false);
+            verifyBreak(mc.level);
+            server.submit(()->{
+                var p=server.getPlayerList().getPlayers().getFirst();
+                verifyBreak(p.level());
+                p.setGameMode(GameType.SURVIVAL);
+                p.level().setBlockAndUpdate(TABLE,Blocks.CRAFTING_TABLE.defaultBlockState());
+            }).join();
+            System.out.println("CREATIVE BREAK PASS");
+            state=402;next=ms+1400;return;
+        }
+        if(state==402) {
+            pressMine(mc);
+            state=403;next=ms+600;return;
+        }
+        if(state==403) {
+            if(!mc.gameMode.isDestroying() || !mc.level.getBlockState(TABLE).is(Blocks.CRAFTING_TABLE))
+                throw new AssertionError("Expected gradual mining");
+            snap(mc,"mining");
+            mc.options.keyAttack.setDown(false);
+            state=404;next=ms+1100;return;
+        }
+        if(state==404) {
+            if(mc.gameMode.isDestroying() || !mc.level.getBlockState(TABLE).is(Blocks.CRAFTING_TABLE))
+                throw new AssertionError("Release did not stop mining");
+            pressMine(mc);
+            state=406;next=ms+600;return;
+        }
+        if(state==406) {
+            if(!mc.gameMode.isDestroying()) throw new AssertionError("Expected an active break before tool change");
+            server.execute(()->server.getPlayerList().getPlayers().getFirst().setItemInHand(
+                net.minecraft.world.InteractionHand.MAIN_HAND,new ItemStack(Items.IRON_SPEAR)));
+            state=407;next=ms+950;return;
+        }
+        if(state==407) {
+            if(!mc.player.getMainHandItem().is(Items.IRON_SPEAR) || mc.gameMode.isDestroying()
+                    || !mc.level.getBlockState(TABLE).is(Blocks.CRAFTING_TABLE))
+                throw new AssertionError("Changing tools must stop mining");
+            mc.options.keyAttack.setDown(false);
+            state=408;next=ms+950;return;
+        }
+        if(state==408) {
+            dev.veilreach.KeyTests.onlyUse();
+            server.execute(()->server.getPlayerList().getPlayers().getFirst().setItemInHand(
+                net.minecraft.world.InteractionHand.MAIN_HAND,ItemStack.EMPTY));
+            System.out.println("TOOL CHANGE PASS");
+            state=409;next=ms+950;return;
+        }
+        if(state==409) {
+            pressMine(mc);
+            state=405;next=ms+5600;return;
+        }
+        if(state==405) {
+            mc.options.keyAttack.setDown(false);
+            testingMining=false;
+            verifyBreak(mc.level);
+            server.submit(()->{
+                var p=server.getPlayerList().getPlayers().getFirst();
+                verifyBreak(p.level());
+                p.setGameMode(GameType.CREATIVE);
+            }).join();
+            System.out.println("SURVIVAL BREAK PASS");
             dev.veilreach.KeyTests.entry(mc);
             dev.veilreach.GuiTests.open(mc);
             state=12;next=ms+730;return;
