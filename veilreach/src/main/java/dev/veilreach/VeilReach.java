@@ -67,7 +67,7 @@ public final class VeilReach {
     }
     private static final List<BlockPos> nearby = new ArrayList<>();
     private static int scannedTick = Integer.MIN_VALUE;
-    private static boolean consumedPress;
+    private static boolean consumedPress, consumedAttack;
     private static java.lang.ref.WeakReference<ClientLevel> lastWorld = new java.lang.ref.WeakReference<>(null);
 
     private VeilReach() {}
@@ -94,6 +94,7 @@ public final class VeilReach {
 
     public static void input(Minecraft mc) {
         if (mc.player == null) { reset(); return; }
+        if (!mc.options.keyAttack.isDown()) consumedAttack = false;
         if (!mc.options.keyUse.isDown()) consumedPress = false;
         while (TOGGLE.consumeClick()) {
             prefs = prefs.toggle();
@@ -309,25 +310,43 @@ public final class VeilReach {
         else ready &= ~bit;
     }
 
-    /** Return true only if vanilla should skip this particular use invocation. */
-    public static boolean use(Minecraft mc, boolean freshPress) {
-        if (!active(mc) || lastWorld.get() != mc.level) { reset(); return false; }
-        if (!freshPress) return consumedPress;
-        consumedPress = false;
+    private static Aim claim(Minecraft mc, boolean attack) {
         LocalPlayer player = mc.player;
         if (player.isHandsBusy() || player.isUsingItem() || mc.gameMode.isDestroying()) {
             clearFocus();
-            return false;
+            return null;
         }
         // A click cannot arm a target. Recast at the current tick to catch a changed
         // wall, a front container, a turn, a moved player or a change of reach.
         Vec3 eye = player.getEyePosition();
         double reach = player.blockInteractionRange(), er = player.entityInteractionRange();
-        if (vanillaWins(mc) || !Double.isFinite(reach) || !Double.isFinite(er)) { clearFocus(); return false; }
+        if (vanillaWins(mc) || !Double.isFinite(reach) || !Double.isFinite(er)) { clearFocus(); return null; }
         Aim hit = aimed(mc, CollisionContext.of(player), eye, 1, reach, er, entities(mc, eye, 1, prefs.values().visionDistance).blockers());
-        if (hit == null) { clearFocus(); return false; }
-        if (!hit.use() || !focus.consume(hit.key(), hit.kind(), Util.getMillis())) return false;
-        consumed(2);
+        if (hit == null) { clearFocus(); return null; }
+        Object kind = attack ? hit.attack() : hit.use() ? hit.kind() : null;
+        if (kind == null || !(attack ? attackFocus : focus).consume(hit.key(),kind,Util.getMillis())) return null;
+        consumed(attack ? 1 : 2);
+        return hit;
+    }
+
+    public static EntityHitResult attack(Minecraft mc) {
+        if (consumedAttack || !active(mc) || lastWorld.get() != mc.level) return null;
+        Aim target = claim(mc,true);
+        if (target == null) return null;
+        consumedAttack = true;
+        return (EntityHitResult)target.result();
+    }
+
+    public static boolean holdingAttack() { return consumedAttack; }
+
+    /** Return true only if vanilla should skip this particular use invocation. */
+    public static boolean use(Minecraft mc, boolean freshPress) {
+        if (!active(mc) || lastWorld.get() != mc.level) { reset(); return false; }
+        if (!freshPress) return consumedPress;
+        consumedPress = false;
+        Aim hit = claim(mc,false);
+        if (hit == null) return false;
+        LocalPlayer player = mc.player;
         consumedPress = true;
         InteractionHand hand = InteractionHand.MAIN_HAND;
         ItemStack held = player.getItemInHand(hand);

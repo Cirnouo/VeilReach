@@ -93,6 +93,8 @@ final class ClientChecks {
     }
     static class Mode extends MultiPlayerGameMode {
         Mode() { super(null,null); }
+        @Override public boolean isSpectator() {return false;}
+        @Override public void attack(net.minecraft.world.entity.player.Player p, Entity e) { attacks.add(e); }
         @Override public void stopDestroyBlock() {}
         @Override public boolean isDestroying() { return false; }
         @Override public InteractionResult interact(net.minecraft.world.entity.player.Player p, Entity e, EntityHitResult hit, InteractionHand h) {
@@ -118,6 +120,7 @@ final class ClientChecks {
     }
     static final Map<BlockPos,BlockState> blocks = new HashMap<>();
     static final List<BlockPos> clicks = new ArrayList<>();
+    static final List<Entity> attacks = new ArrayList<>();
     static final List<Entity> actors = new ArrayList<>(), entityClicks = new ArrayList<>();
     static final WorldBorder border = new WorldBorder();
     static final BlockPos wall = new BlockPos(1,0,0);
@@ -151,6 +154,7 @@ final class ClientChecks {
                 set(options,Options.class,f.getName(),new KeyMapping("test."+f.getName(),-1,KeyMapping.Category.MISC));
         }
         set(options, Options.class, "keyUse", new KeyMapping("test.press",42,KeyMapping.Category.MISC));
+        set(options, Options.class, "keyAttack", new KeyMapping("test.attack",43,KeyMapping.Category.MISC));
         set(options, Options.class, "keyHotbarSlots", Collections.nCopies(9,options.keyAttack).toArray(KeyMapping[]::new));
         set(options, Options.class, "debugKeys", new KeyMapping[0]);
         set(options, Options.class, "keyMappings", new KeyMapping[]{options.keyUse});
@@ -349,6 +353,34 @@ final class ClientChecks {
         blocks.remove(wall);
         click(false);
         check(entityClicks.isEmpty() && frame().isEmpty(),"removed wall cancels entity redirection");
+        blocks.put(wall,Blocks.STONE.defaultBlockState());
+        var instant=Settings.DEFAULT.edit();
+        instant.dwellMs=0;
+        VeilReach.apply(new Settings(instant));
+        user.min=2.6f;
+        check(frame().getFirst().color()==0xff55ff55,"under weapon minimum shows use");
+        user.min=0; user.max=1;
+        check(frame().getFirst().color()==0xff55ff55,"over weapon maximum shows use");
+        user.er=1; user.max=3;
+        check(frame().getFirst().color()==0xffff5555,"attack only");
+        user.er=3;
+        check(frame().getFirst().color()==0xffffbc18,"both actions");
+        user.max=1;
+        check(VeilReach.attack(mc)==null,"weapon range rechecked at click");
+        user.max=3;
+        frame();
+        var previous=mc.hitResult;
+        KeyMapping.click(options.keyAttack.getDefaultKey());
+        options.keyAttack.setDown(true);
+        keys.invoke(mc);
+        check(attacks.equals(List.of(second)) && mc.hitResult==previous && VeilReach.holdingAttack(),"real attack path, restore vanilla");
+        check(VeilReach.attack(mc)==null && !VeilReach.use(mc,true),"held and shared lock consumed");
+        options.keyAttack.setDown(false);
+        VeilReach.input(mc);
+        instant.independentLocks=true;
+        VeilReach.apply(new Settings(instant));
+        frame();
+        check(VeilReach.use(mc,true) && VeilReach.attack(mc)!=null && !VeilReach.use(mc,true),"independent one of each");
         System.out.println("CLIENT CHECKS PASS");
     }
 }

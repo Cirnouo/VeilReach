@@ -6,6 +6,7 @@ Changes are grouped according to Keep a Changelog.
 
 ### Added
 
+- One-shot entity attacks within native weapon reach, shared or independent action timers, and four cue modes.
 - Separate near and far transparency controls for models and outlines, with an opaque ready cue.
 - Independent visibility distance and registry-based block and entity allowlists.
 - Versioned JSON preferences with atomic backups and import from 1.1.0.
