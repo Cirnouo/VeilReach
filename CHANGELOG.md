@@ -4,6 +4,10 @@ Changes are grouped according to Keep a Changelog.
 
 ## [Unreleased]
 
+### Fixed
+
+- Recover localized picker labels hidden by blank resource pack translations. Both allowlists now support thumb dragging and track clicks.
+
 ## [2.0.0] - 2026-12-29
 
 ### Added
@@ -22,10 +26,6 @@ Changes are grouped according to Keep a Changelog.
 - MaLiLib is now required and provided separately. Mod Menu remains optional.
 - Display range is independent of native reach. A selected front target keeps priority.
 - Preview rendering skips off-screen blocks. The model pass remains visible even with fully transparent outlines.
-
-### Fixed
-
-- Recover localized picker labels hidden by blank resource pack translations. Both allowlists now support thumb dragging and track clicks.
 
 ## [1.1.0] - 2026-12-28
 

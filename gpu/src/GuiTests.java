@@ -53,6 +53,13 @@ public final class GuiTests {
         int max=dialog.rows.size()-dialog.count;
         var selection=Set.copyOf(dialog.selected);
         check(max>0 && dialog.offset==0,"long list initially at top");
+        if (!dialog.entities) {
+            dialog.offset=1;
+            dialog.mouseClicked(mouse(x,y+4),false);
+            dialog.mouseReleased(mouse(x,y+4));
+            check(dialog.offset==1,"grabbing the thumb does not jump");
+            dialog.offset=0;
+        }
         dialog.mouseClicked(mouse(x,y+5),false);
         dialog.mouseDragged(mouse(x-20,y+50),-20,45);
         check(dialog.offset>0 && dialog.offset<max,"drag tracks pointer beyond the thumb");

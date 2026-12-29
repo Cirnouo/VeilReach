@@ -122,8 +122,14 @@ final class AllowlistDialog extends GuiDialogBase {
         if (event.input()==1 && maxOffset()>0 && event.x()>=trackX() && event.x()<dialogLeft+dialogWidth
                 && event.y()>=top && event.y()<top+trackHeight()) {
             double local=event.y()-thumbY();
-            grip=local>=0 && local<thumbHeight() ? local : thumbHeight()/2.0;
-            dragTo(event.y());
+            if (local>=0 && local<thumbHeight()) {
+                // Retain the fractional position so grabbing a rounded thumb never skips rows.
+                double exactTop=top+(double)offset*(trackHeight()-thumbHeight())/maxOffset();
+                grip=Math.max(0,event.y()-exactTop);
+            } else {
+                grip=thumbHeight()/2.0;
+                dragTo(event.y());
+            }
             return true;
         }
         if (super.onMouseClicked(event,twice)) return true;
