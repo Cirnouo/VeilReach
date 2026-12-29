@@ -43,6 +43,7 @@ public final class KeyTests {
         var screen=new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(mc.gui.screen(),mc.options);
         mc.gui.setScreen(screen);
         String chord=Keys.TOGGLE.getTranslatedKeyMessage().getString();
+        require(mc.font.width(chord)<=68,"short visible Ctrl+Z label");
         for (var child:screen.children()) {
             if (!(child instanceof net.minecraft.client.gui.components.AbstractSelectionList<?> list)) continue;
             for(int index=0;index<list.children().size();index++) {

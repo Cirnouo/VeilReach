@@ -101,7 +101,15 @@ public final class Keys implements ClientModInitializer, IKeybindProvider {
         private boolean chord() {return actual != null && actual.getKeys().size()>1;}
         @Override public boolean isDefault() {return !chord() && super.isDefault();}
         @Override public Component getTranslatedKeyMessage() {
-            return chord() ? Component.literal(actual.getKeysDisplayString()) : super.getTranslatedKeyMessage();
+            if (!chord()) return super.getTranslatedKeyMessage();
+            // Vanilla's narrow binding buttons otherwise scroll the trigger key out of view.
+            String display=actual.getKeysDisplayString()
+                .replace("LEFT_CONTROL","LCtrl").replace("RIGHT_CONTROL","RCtrl")
+                .replace("LEFT_SHIFT","LShift").replace("RIGHT_SHIFT","RShift")
+                .replace("LEFT_ALT","LAlt").replace("RIGHT_ALT","RAlt")
+                .replace("LEFT_SUPER","LWin").replace("RIGHT_SUPER","RWin")
+                .replace(" + ","+");
+            return Component.literal(display);
         }
     }
 }
