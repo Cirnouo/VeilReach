@@ -183,7 +183,9 @@ public final class VeilReach {
                     && mc.player.isWithinEntityInteractionRange(e, 0);
             ItemStack held = mc.player.getMainHandItem();
             var range = mc.player.getAttackRangeWith(held);
-            Weapon attack = e.isAttackable() && range.isInRange(mc.player, hit.getLocation())
+            // Piercing weapons run their own server-side trace and ignore the picked entity.
+            Weapon attack = !held.has(net.minecraft.core.component.DataComponents.PIERCING_WEAPON)
+                && e.isAttackable() && range.isInRange(mc.player, hit.getLocation())
                 && mc.player.isWithinAttackRange(held, e.getInterpolatedBoundingBox(1), 0)
                 ? new Weapon(e.getId(), held.getItem(), range) : null;
             return use || attack != null ? new Aim(e.getUUID(), e.getId(), hit, use, attack) : null;
