@@ -14,6 +14,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.client.player.RemotePlayer;
 public class Scene {
     static int cartId;
+    public static int cursorX=-1,cursorY=-1;
     public static boolean testingMining;
     static final BlockPos WALL=new BlockPos(0,101,2), TABLE=WALL.south(), REAR=TABLE.south();
     static void pressMine(Minecraft mc) {
@@ -347,17 +348,38 @@ public class Scene {
         }
         if(state==12){
             snap(mc,"settings");
-            dev.veilreach.GuiTests.preview(mc,1);
-            state=121;next=ms+350;return;
+            dev.veilreach.GuiTests.hover(402,161,5000);
+            state=121;next=ms+450;return;
         }
-        if(state>=121 && state<=124) {
-            snap(mc,"preview-"+(state-120));
-            if (state<124) dev.veilreach.GuiTests.preview(mc,state-119);
-            else dev.veilreach.GuiTests.narrow(mc,true);
-            state++;next=ms+500;return;
+        if(state==121) {
+            snap(mc,"hover-wait");
+            dev.veilreach.GuiTests.hover(402,161,350);
+            state=122;next=ms+950;return;
+        }
+        if(state==122) {
+            snap(mc,"hover-table");
+            dev.veilreach.GuiTests.hover(416,165,350);
+            state=123;next=ms+180;return;
+        }
+        if(state==123) {
+            snap(mc,"hover-moved");
+            dev.veilreach.GuiTests.hover(487,155,0);
+            state=124;next=ms+220;return;
+        }
+        if(state==124) {
+            snap(mc,"hover-player");
+            dev.veilreach.GuiTests.hover(451,156,0);
+            state=127;next=ms+250;return;
+        }
+        if(state==127) {
+            snap(mc,"hover-outside");
+            dev.veilreach.GuiTests.narrow(mc,true);
+            dev.veilreach.GuiTests.hover(52,53,350);
+            state=125;next=ms+850;return;
         }
         if(state==125) {
             snap(mc,"compact");
+            dev.veilreach.GuiTests.hover(-1,-1,350);
             dev.veilreach.GuiTests.narrow(mc,false);
             state=126;next=ms+550;return;
         }

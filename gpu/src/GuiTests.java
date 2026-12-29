@@ -1,6 +1,7 @@
 package dev.veilreach;
 
 import java.util.*;
+import check.Scene;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -76,10 +77,6 @@ public final class GuiTests {
         settings.distance.setIntegerValue(5);
         exercisePreview(mc);
     }
-    private static void stateClick(Minecraft mc) {
-        var b=settings.preview.state;
-        click(mc,b.getX()+b.getWidth()/2,b.getY()+8);
-    }
     private static void slide(Minecraft mc,double fraction) {
         var slider=settings.preview.slider;
         click(mc,slider.getX()+4+(int)Math.round(fraction*(slider.getWidth()-12)),slider.getY()+9);
@@ -88,15 +85,18 @@ public final class GuiTests {
     private static void exercisePreview(Minecraft mc) {
         var p=settings.preview;
         double fraction=p.getValueRelative();
-        int initial=p.mask;
-        for(int i=1;i<=4;i++) {
-            stateClick(mc);
-            check(p.mask==(initial+i)%4 && p.getValueRelative()==fraction,"four shared preview states");
-        }
+        var cube=new Preview.Cube(100,100,60);
+        check(cube.contains(100,100) && !cube.contains(126,72) && !cube.contains(135,100),"projected table edges");
+        check(p.dwell(Preview.Target.TABLE,0,350)==0 && p.dwell(Preview.Target.TABLE,349,350)<1
+            && p.dwell(Preview.Target.TABLE,350,350)==1,"configured hover threshold");
+        check(p.dwell(Preview.Target.PLAYER,351,350)==0,"changing models restarts hover");
+        check(p.dwell(Preview.Target.PLAYER,352,0)==1,"instant hover");
+        check(p.dwell(null,353,0)==0 && p.dwell(Preview.Target.TABLE,354,350)==0,"leaving cancels hover");
+        p.dwell(null,355,350);
         slide(mc,0);
         check(p.distance()==0,"near limit");
         slide(mc,1);
-        check(p.distance()==5 && p.mask==initial,"slider keeps readiness");
+        check(p.distance()==5,"far limit");
         settings.distance.setIntegerValue(0);
         check(p.distance()==0,"disabled preview");
         settings.distance.setIntegerValue(16);
@@ -104,13 +104,13 @@ public final class GuiTests {
         settings.distance.setIntegerValue(5);
         p.setValueRelative(fraction);
         check(VeilReach.settings().values().visionDistance==5,"simulation must not change gameplay");
-        System.out.println("SHARED PREVIEW PASS "+(settings.width<492?"compact":"wide"));
+        System.out.println("HOVER PREVIEW PASS "+(settings.width<492?"compact":"wide"));
     }
-    public static void preview(Minecraft mc,int mode) {
-        if(mode==1) slide(mc,.2);
-        else stateClick(mc);
-        check(settings.preview.mask==mode-1,"shared preview order");
-        check(VeilReach.settings().enabled(),"live preview must not change play");
+    public static void hover(int x,int y,int ms) {
+        settings.delay.setIntegerValue(ms);
+        Scene.cursorX=x;
+        Scene.cursorY=y;
+        check(VeilReach.settings().dwellMs()==350 && VeilReach.settings().enabled(),"preview must not change play");
     }
     public static void narrow(Minecraft mc,boolean narrow) {
         var p=settings.preview;
@@ -118,7 +118,7 @@ public final class GuiTests {
         mc.options.guiScale().set(narrow?3:2);
         mc.resizeGui();
         check((settings.width<492)==narrow,"window layout at scale "+mc.options.guiScale().get());
-        check(p.mask==3 && p.getValueRelative()==fraction,"resize preserves preview");
+        check(p.getValueRelative()==fraction,"resize preserves preview");
         exercisePreview(mc);
     }
     private static net.minecraft.client.input.MouseButtonEvent mouse(double x,double y) {
@@ -317,7 +317,7 @@ public final class GuiTests {
         var stored=Settings.load(mc.gameDirectory.toPath().resolve("config/veilreach.properties")).values();
         check(stored.dwellMs==475 && stored.nearColor.equals("#1122FF"),"saved settings");
         var reopened=new SettingsScreen(null);
-        check(reopened.preview.mask==0 && reopened.preview.getValueRelative()==.4,"preview is temporary");
+        check(reopened.preview.getValueRelative()==.4,"preview is temporary");
         check(reopened.delay.getIntegerValue()==475 && reopened.near.getStringValue().equals("#1122FF"),"reopen");
         mc.gui.setScreen(reopened);
         reopened.enabled.setBooleanValue(false);
