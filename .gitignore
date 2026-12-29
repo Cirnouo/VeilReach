@@ -8,3 +8,4 @@
 *.log
 *.jfr
 *.hprof
+/mise.local.toml

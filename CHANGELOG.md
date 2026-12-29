@@ -4,6 +4,10 @@ Changes are grouped according to Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+
+- Manage the Temurin 25 toolchain and Windows build, test, graphics and standalone tasks with mise.
+
 ## [2.1.1] - 2026-12-29
 
 ### Changed

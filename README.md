@@ -56,18 +56,29 @@ Minecraft Java 版 **26.3** 的 Fabric 纯客户端模组。隔着普通方块�
 
 ## 本地构建与验证
 
-需要 Windows、PowerShell 7、JDK 25。仓库不分发游戏、第三方依赖、密钥和个人设置。构建脚本直接调用 JDK，输出 `veilreach/build/VeilReach-2.1.1+mc26.3-fabric.jar`。
+在 Windows 上使用 PowerShell 7 和 mise。`mise.toml` 固定 Temurin JDK 25 的版本，并统一运行仓库内的 PowerShell 脚本。构建输出 `veilreach/build/VeilReach-2.1.1+mc26.3-fabric.jar`。仓库不分发游戏、第三方依赖、密钥和个人设置。
 
-本机独立工作目录已配好被 Git 忽略的 `.local` 依赖目录。新 PowerShell 会话在项目根目录执行
+在项目根目录执行以下命令。首次使用先检查配置并准备外部依赖。
 
 ```powershell
-. ./.local/env.ps1
-$jar = & ./veilreach/build.ps1
-./test.ps1 -Artifact $jar
-./test.ps1 -Graphics -Artifact $jar
-./standalone.ps1 -Artifact $jar
+mise trust ./mise.toml
+mise install
+mise run build       # 编译正式 JAR
+mise run test        # 无界面 Fabric 客户端测试
+mise run gpu         # 实际客户端、集成服务器及截图核对
+mise run standalone  # 仅加载 MaLiLib 和 VeilReach
+mise run check       # 同一份 JAR 依次执行后三项测试
 ```
 
-从源码压缩包还原时，自行指定 `JAVA_HOME`、`VR_DEPS`、`VR_MALILIB` 和 `VR_MODMENU`。前两项是 JDK 25 和依赖目录。后两项是 MaLiLib 0.30.4、Mod Menu 21.0.3 的外部 JAR 路径。Mod Menu 仅用于编译可选入口。依赖目录内使用 `mc.jar`（本机 26.3 客户端）、`libs/*.jar`（该客户端运行库、原生库、Fabric Loader 0.20.1 和 Mixin）。测试另用 `objenesis.jar`，兼容模式增加 `fabric-api.jar`。设置 `VR_LEGACY` 指向 1.1.0 JAR 可启用真实回退检查。
+默认依赖目录 `.local/deps` 应包含 `mc.jar`（本机 26.3 客户端）、`libs/*.jar`（客户端运行库、原生库、Fabric Loader 0.20.1 和 Mixin）、`malilib.jar`（0.30.4）和 `modmenu.jar`（21.0.3，仅用于编译可选入口）。无界面测试另用 `objenesis.jar`。若有 `legacy.jar`（1.1.0），自动执行旧版回退检查。兼容模式另用 `fabric-api.jar`。
+
+可用环境变量 `VR_DEPS` 指定共享依赖目录，或用 `VR_MALILIB`、`VR_MODMENU`、`VR_LEGACY` 分别覆盖外部 JAR 的绝对路径。其他工作树可复用主工作树的依赖。图形和独立启动测试需桌面会话。可以在 Git 忽略的 `mise.local.toml` 中保存本机路径，例如
+
+```toml
+[env]
+VR_INSTANCE = 'D:\Minecraft\.minecraft\versions\26.3-Fabric'
+```
+
+高级参数可通过 `mise exec -- pwsh -NoProfile -File ./test.ps1` 传给原脚本。直接使用原脚本时需要设置 `JAVA_HOME` 和依赖路径。
 
 图形测试的 `VR_INSTANCE` 指向带有 `mods` 的 26.3 实例目录，按 `../../assets` 定位游戏资源。每次在独立的 `.runs` 子目录测试，不改日常实例。用 `-Graphics -Pack $zip` 验证启用资源包的名单名称和搜索，用 `-Graphics -Stack -ExtraMods $paths` 验证附加模组，用 `-Graphics -ReloadPack $zip` 验证可替换工作台贴图的资源包，用 `-Graphics -Restart -SeedConfig $previousConfig` 检查上一次图形测试写入的组合键和白名单。验证画作兼容性时，在 `-ExtraMods` 中加入 More Culling 和 Cloth Config，并开启 `-WithApi` 或 `-Stack`。图形测试会在主菜单和世界内拖动至画作行、停留截图并搜索和切换该项。独立启动检查只装普通版和外部 MaLiLib，加载完成后关闭本次测试进程。

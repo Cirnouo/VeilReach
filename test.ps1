@@ -55,8 +55,12 @@ $sources = (Get-ChildItem -LiteralPath $files -Filter '*.java' -Recurse).FullNam
 if ($LASTEXITCODE) { throw 'Test compilation failed' }
 & "$Jdk/bin/jar.exe" --create --file "$mods/checks.jar" -C $bin . -C "$code/resources" .
 if ($LASTEXITCODE) { throw 'Test packaging failed' }
+$previousLegacy = $env:VR_LEGACY
 Push-Location $run
 try {
+    if (!$env:VR_LEGACY -and (Test-Path -LiteralPath "$deps/legacy.jar" -PathType Leaf)) {
+        $env:VR_LEGACY = "$deps/legacy.jar"
+    }
     $env:ALSOFT_DRIVERS = 'null'
     $vm = @('-Xmx2500M','-XX:ActiveProcessorCount=6','-XX:StackShadowPages=32','--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dfile.encoding=UTF-8')
     & "$Jdk/bin/java.exe" @vm -cp $cp net.fabricmc.loader.impl.launch.knot.KnotClient @game *> game.log
@@ -73,4 +77,7 @@ try {
         throw 'Incomplete headless run'
     }
     Write-Host "PASSED $hash"
-} finally { Pop-Location }
+} finally {
+    $env:VR_LEGACY = $previousLegacy
+    Pop-Location
+}

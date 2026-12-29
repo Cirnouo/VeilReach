@@ -1,5 +1,6 @@
-param([Parameter(Mandatory)][string]$Artifact,[string]$Dependencies=$env:VR_DEPS,[string]$Instance=$env:VR_INSTANCE)
+param([string]$Artifact,[string]$Dependencies=$env:VR_DEPS,[string]$Instance=$env:VR_INSTANCE)
 $ErrorActionPreference='Stop'
+if (!$Artifact) { $Artifact = & "$PSScriptRoot/veilreach/build.ps1" -Dependencies $Dependencies }
 $version=(Get-Content -Raw -LiteralPath "$PSScriptRoot/veilreach/src/main/resources/fabric.mod.json" | ConvertFrom-Json).version
 $modPattern='veilreach '+[regex]::Escape($version)+'(?![a-zA-Z0-9.+-])'
 $run=Join-Path "$PSScriptRoot/.runs" ([guid]::NewGuid().ToString('N'))

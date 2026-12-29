@@ -1,0 +1,27 @@
+[tools]
+java = "temurin-25.0.5.1+2.0.LTS"
+
+[env]
+VR_DEPS = "{{ get_env(name='VR_DEPS', default=config_root ~ '/.local/deps') }}"
+VR_MALILIB = "{{ get_env(name='VR_MALILIB', default=env.VR_DEPS ~ '/malilib.jar') }}"
+VR_MODMENU = "{{ get_env(name='VR_MODMENU', default=env.VR_DEPS ~ '/modmenu.jar') }}"
+
+[tasks.build]
+description = "Compile and package the client mod"
+run = "pwsh -NoProfile -File ./veilreach/build.ps1"
+
+[tasks.test]
+description = "Build and run the headless Fabric client checks"
+run = "pwsh -NoProfile -File ./test.ps1"
+
+[tasks.gpu]
+description = "Run the integrated server, HUD and settings checks in an isolated client"
+run = "pwsh -NoProfile -File ./test.ps1 -Graphics"
+
+[tasks.standalone]
+description = "Smoke test a client with only MaLiLib and VeilReach"
+run = "pwsh -NoProfile -File ./standalone.ps1"
+
+[tasks.check]
+description = "Run headless, graphics and standalone checks against one JAR"
+run = "pwsh -NoProfile -File ./check.ps1"
