@@ -147,7 +147,11 @@ final class AllowlistDialog extends GuiDialogBase {
                     }
                 }
             } else {
-                var model=samples.state((net.minecraft.world.entity.EntityType<?>)row.entry);
+                Object model=switch (row.id) {
+                    case "minecraft:falling_block" -> Miniatures.block(net.minecraft.world.level.block.Blocks.SAND);
+                    case "minecraft:tnt" -> Miniatures.block(net.minecraft.world.level.block.Blocks.TNT);
+                    default -> samples.state((net.minecraft.world.entity.EntityType<?>)row.entry);
+                };
                 if (model==null) missing=true;
                 else cells.add(new Miniatures.Cell(12,i*ROW+13,22,model,255));
             }

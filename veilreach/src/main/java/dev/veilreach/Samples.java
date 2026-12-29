@@ -19,15 +19,18 @@ import net.minecraft.util.LightCoordsUtil;
 final class Samples {
     private final Map<EntityType<?>,Optional<Entity>> cache=new IdentityHashMap<>();
     private Object level,models;
+    private final Set<EntityType<?>> failed=new HashSet<>();
 
     EntityRenderState state(EntityType<?> type) {
         var mc=Minecraft.getInstance();
         var current=mc.getModelManager().getBlockModelSet();
         if (mc.level!=level || models!=current) {
             cache.clear();
+            failed.clear();
             level=mc.level;
             models=current;
         }
+        if (failed.contains(type)) return null;
         if (type==EntityTypes.LIGHTNING_BOLT || type==EntityTypes.MARKER || type==EntityTypes.INTERACTION || type==EntityTypes.AREA_EFFECT_CLOUD
                 || type==EntityTypes.BLOCK_DISPLAY || type==EntityTypes.TEXT_DISPLAY || type==EntityTypes.ITEM_DISPLAY)
             return null;
@@ -51,7 +54,19 @@ final class Samples {
             } else {
                 state=menu(type);
             }
-            if (state==null || (state instanceof PaintingRenderState painting && painting.variant==null)) return null;
+            if (state==null) return null;
+            if (state instanceof PaintingRenderState painting && painting.variant==null) {
+                painting.variant=new net.minecraft.world.entity.decoration.painting.PaintingVariant(1,1,
+                    Identifier.withDefaultNamespace("kebab"),Optional.empty(),Optional.empty());
+                painting.direction=net.minecraft.core.Direction.SOUTH;
+                painting.lightCoordsPerBlock=new int[]{LightCoordsUtil.FULL_BRIGHT};
+            }
+            if (state instanceof ItemEntityRenderState item && item.item.isEmpty()) {
+                mc.getItemModelResolver().updateForTopItem(item.item,net.minecraft.world.item.Items.DIAMOND.getDefaultInstance(),
+                    net.minecraft.world.item.ItemDisplayContext.GROUND,mc.level,null,0);
+                item.count=1;
+            }
+            if (state instanceof ThrownItemRenderState item && item.item.isEmpty()) return null;
             state.entityType=type;
             state.boundingBoxHeight=type.getHeight();
             state.boundingBoxWidth=type.getWidth();
@@ -69,6 +84,7 @@ final class Samples {
             }
             return state;
         } catch (RuntimeException problem) {
+            failed.add(type);
             Miniatures.warn(type,problem);
             return null;
         }

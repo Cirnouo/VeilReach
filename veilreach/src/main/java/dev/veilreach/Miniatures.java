@@ -64,7 +64,7 @@ public final class Miniatures extends PictureInPictureRenderer<Miniatures.Group>
                     float h=Math.max(.25f,entity.boundingBoxHeight);
                     float w=Math.max(.35f,entity.boundingBoxWidth);
                     float s=cell.size/Math.max(h*1.17f,w*1.55f);
-                    stack.translate(0,h*s*.5f,0);
+                    if (!(entity instanceof PaintingRenderState)) stack.translate(0,h*s*.5f,0);
                     stack.scale(s,s,s);
                     stack.rotateDegrees(Axis.ZP,180);
                     stack.rotateDegrees(Axis.YP,20);

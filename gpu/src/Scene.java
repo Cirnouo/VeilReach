@@ -39,6 +39,11 @@ public class Scene {
             state=101;next=ms+550;return;
         }
         if(state==101 && pics>0){
+            if (!dev.veilreach.GuiTests.scroll(row++)) {next=ms+75;return;}
+            state=102;next=ms+100;return;
+        }
+        if(state==102) {
+            row=0;
             dev.veilreach.GuiTests.closeSamples(mc);
             pics=0;
             state=1;
@@ -165,6 +170,10 @@ public class Scene {
             state=15;next=ms+670;return;
         }
         if(state==15 && pics>=8){
+            if (!dev.veilreach.GuiTests.scroll(row++)) {next=ms+75;return;}
+            state=115;next=ms+100;return;
+        }
+        if(state==115) {
             dev.veilreach.GuiTests.finish(mc);
             System.out.println("VEILREACH GRAPHICS PASS");
             state=16;mc.stop();

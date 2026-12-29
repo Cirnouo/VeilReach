@@ -73,6 +73,11 @@ public final class GuiTests {
         dialog.rows=entries.stream().map(s->dialog.all.stream().filter(r->r.id().equals("minecraft:"+s)).findFirst().orElseThrow()).toList();
         dialog.offset=0;
     }
+    public static boolean scroll(int index) {
+        dialog.rows=dialog.all;
+        dialog.offset=Math.min(index*dialog.count,dialog.rows.size()-dialog.count);
+        return (index+1)*dialog.count>=dialog.rows.size();
+    }
     public static void closeSamples(Minecraft mc) {
         mc.gui.setScreen(settings.getParent());
     }
