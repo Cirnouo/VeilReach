@@ -42,14 +42,22 @@ public final class KeyTests {
         require(VeilReach.settings().values().blocks.contains("minecraft:stone"),"allowlist survived restart");
         var screen=new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(mc.gui.screen(),mc.options);
         mc.gui.setScreen(screen);
+    }
+    public static void checkScreen(Minecraft mc) {
+        // Controlling swaps the vanilla screen. Inspect the actual initialized screen.
+        var screen=mc.gui.screen();
+        System.out.println("Active controls "+screen.getClass().getName());
         String chord=Keys.TOGGLE.getTranslatedKeyMessage().getString();
         require(mc.font.width(chord)<=68,"short visible Ctrl+Z label");
         for (var child:screen.children()) {
             if (!(child instanceof net.minecraft.client.gui.components.AbstractSelectionList<?> list)) continue;
+            System.out.println("Checking "+list.getClass().getName()+" rows "+list.children().size());
             for(int index=0;index<list.children().size();index++) {
                 Object entry=list.children().get(index);
                 if (!(entry instanceof net.minecraft.client.gui.components.events.ContainerEventHandler container)) continue;
                 for (var button:container.children()) {
+                    if (button instanceof net.minecraft.client.gui.components.AbstractButton trace
+                        && trace.getMessage().getString().contains("Z")) System.out.println("Control: "+trace.getMessage().getString());
                     if (button instanceof net.minecraft.client.gui.components.AbstractButton b
                         && b.getMessage().getString().contains(chord)) {
                         list.setScrollAmount(list.getRowTop(index)-screen.height/2);

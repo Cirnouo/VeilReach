@@ -41,6 +41,10 @@ public class Scene {
             state=100;next=ms+710;return;
         }
         if(state==501) {
+            dev.veilreach.KeyTests.checkScreen(mc);
+            state=503;next=ms+420;return;
+        }
+        if (state==503) {
             snap(mc,"bindings");
             state=502;next=ms+500;return;
         }
