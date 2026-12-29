@@ -66,7 +66,8 @@ public final class GuiTests {
             dialog=(AllowlistDialog)mc.gui.screen();
         }
         var samples=new Samples();
-        for (var type:List.of(net.minecraft.world.entity.EntityTypes.COW, net.minecraft.world.entity.EntityTypes.SHEEP,
+        for (var type:List.of(net.minecraft.world.entity.EntityTypes.CREEPER, net.minecraft.world.entity.EntityTypes.ZOMBIE,
+            net.minecraft.world.entity.EntityTypes.COW, net.minecraft.world.entity.EntityTypes.SHEEP,
             net.minecraft.world.entity.EntityTypes.VILLAGER,net.minecraft.world.entity.EntityTypes.CHEST_MINECART))
             check(samples.state(type)!=null,"native model "+type);
         var entries=List.of("player","cow","sheep","villager","chest_minecart","creeper","ender_dragon","marker","zombie");

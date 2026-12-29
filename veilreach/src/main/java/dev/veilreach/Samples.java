@@ -42,7 +42,7 @@ final class Samples {
                 state=avatar;
             } else if (mc.level!=null) {
                 Entity entity=cache.computeIfAbsent(type,t->{
-                    Entity sample=t.create(mc.level,EntitySpawnReason.COMMAND);
+                    Entity sample=t.create(mc.level,new EntitySpawnRequest(EntitySpawnReason.LOAD,true));
                     // Native equipment and cart rendering read an ID before any world insertion.
                     if (sample!=null) sample.setId(-1000-net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getId(t));
                     return Optional.ofNullable(sample);
