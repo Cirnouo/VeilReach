@@ -6,5 +6,7 @@
   "veilreach.off": "VeilReach off",
   "veilreach.save_failed": "VeilReach toggled, but could not save preferences",
   "veilreach.attack_only": "Attack only",
-  "veilreach.use_only": "Use only"
+  "veilreach.use_only": "Use only",
+  "key.veilreach.settings": "Open VeilReach settings",
+  "key.category.veilreach.keys": "VeilReach"
 }

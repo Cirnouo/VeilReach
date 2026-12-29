@@ -17,7 +17,8 @@ abstract class OptionsMixin {
     private void veilreach$register(CallbackInfo ci) {
         KeyMapping key = VeilReach.TOGGLE;
         for (KeyMapping existing : keyMappings) if (existing == key) return;
-        keyMappings = Arrays.copyOf(keyMappings, keyMappings.length + 1);
-        keyMappings[keyMappings.length - 1] = key;
+        keyMappings = Arrays.copyOf(keyMappings, keyMappings.length + 2);
+        keyMappings[keyMappings.length - 2] = key;
+        keyMappings[keyMappings.length - 1] = VeilReach.CONFIGURE;
     }
 }

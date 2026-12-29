@@ -26,7 +26,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class VeilReach {
-    public static final KeyMapping TOGGLE = new KeyMapping("key.veilreach.toggle", InputConstants.KEY_Z, KeyMapping.Category.MISC);
+    public static final KeyMapping TOGGLE = Keys.TOGGLE;
+    public static final KeyMapping CONFIGURE = Keys.SETTINGS;
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("VeilReach");
     private static java.lang.ref.WeakReference<LocalPlayer> notified = new java.lang.ref.WeakReference<>(null);
     private static boolean checkedOutline;
@@ -92,19 +93,22 @@ public final class VeilReach {
         return Component.translatableWithFallback(key, fallback, args);
     }
 
+    static void toggle(Minecraft mc) {
+        prefs = prefs.toggle();
+        reset();
+        boolean saved = prefs.save(CONFIG);
+        String message = saved ? (prefs.enabled() ? "veilreach.on" : "veilreach.off") : "veilreach.save_failed";
+        mc.player.sendOverlayMessage(notice(mc, message));
+        LOG.info("[VeilReach] Toggle: enabled={}, key={}, saved={}", prefs.enabled(), TOGGLE.saveString(), saved);
+        notified = new java.lang.ref.WeakReference<>(mc.player);
+    }
+
     public static void input(Minecraft mc) {
         if (mc.player == null) { reset(); return; }
         if (!mc.options.keyAttack.isDown()) consumedAttack = false;
         if (!mc.options.keyUse.isDown()) consumedPress = false;
-        while (TOGGLE.consumeClick()) {
-            prefs = prefs.toggle();
-            reset();
-            boolean saved = prefs.save(CONFIG);
-            String message = saved ? (prefs.enabled() ? "veilreach.on" : "veilreach.off") : "veilreach.save_failed";
-            mc.player.sendOverlayMessage(notice(mc, message));
-            LOG.info("[VeilReach] Toggle: enabled={}, key={}, saved={}", prefs.enabled(), TOGGLE.saveString(), saved);
-            notified = new java.lang.ref.WeakReference<>(mc.player);
-        }
+        while (TOGGLE.consumeClick()) if (!Keys.registered) toggle(mc);
+        while (CONFIGURE.consumeClick()) { /* MaLiLib dispatches the action. */ }
         if (mc.player.tickCount >= 30 && notified.get() != mc.player && mc.level != null && mc.isWindowActive()) {
             notified = new java.lang.ref.WeakReference<>(mc.player);
             mc.player.sendOverlayMessage(notice(mc, prefs.enabled() ? "veilreach.join_on" : "veilreach.join_off",

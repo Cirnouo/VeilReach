@@ -6,5 +6,7 @@
   "veilreach.off": "隔墙交互已关闭",
   "veilreach.save_failed": "隔墙交互已切换，但无法保存配置",
   "veilreach.attack_only": "仅攻击",
-  "veilreach.use_only": "仅交互"
+  "veilreach.use_only": "仅交互",
+  "key.veilreach.settings": "打开 VeilReach 设置",
+  "key.category.veilreach.keys": "VeilReach"
 }
