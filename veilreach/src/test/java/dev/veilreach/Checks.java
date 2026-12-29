@@ -64,7 +64,7 @@ public final class Checks implements BlockGetter {
         world.geometry();
         world.focus();
         world.style();
-        world.settings(); ConfigChecks.run(); new ClientChecks().run();
+        world.settings(); ConfigChecks.run(); LegacyChecks.run(); new ClientChecks().run();
         System.out.println("VEILREACH PASS "+count+" checks");
     }
 
