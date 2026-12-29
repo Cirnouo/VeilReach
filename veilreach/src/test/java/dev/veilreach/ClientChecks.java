@@ -388,6 +388,17 @@ final class ClientChecks {
         VeilReach.apply(new Settings(instant));
         frame();
         check(VeilReach.use(mc,true) && VeilReach.attack(mc)!=null && !VeilReach.use(mc,true),"independent one of each");
+        var crowded=Settings.DEFAULT.edit();
+        crowded.visionDistance=16;
+        crowded.blocks=Set.of("minecraft:stone");
+        VeilReach.apply(new Settings(crowded));
+        actors.clear();
+        blocks.clear();
+        for(int x=-16;x<=16;x++) for(int y=-16;y<=16;y++) for(int z=-16;z<=16;z++)
+            blocks.put(new BlockPos(x,y,z),Blocks.STONE.defaultBlockState());
+        long began=System.nanoTime();
+        for(int i=0;i<4;i++) check(frame().isEmpty(),"dense visible solids cannot arm behind each other");
+        System.out.println("DENSE SCAN 4 frames ms="+(System.nanoTime()-began)/1000000);
         System.out.println("CLIENT CHECKS PASS");
     }
 }

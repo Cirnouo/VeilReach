@@ -213,6 +213,8 @@ public final class VeilReach {
         double r = reach + 0.75;
         for (BlockPos p : BlockPos.betweenClosed(Mth.floor(eye.x - r), Mth.floor(eye.y - r), Mth.floor(eye.z - r),
                 Mth.floor(eye.x + r), Mth.floor(eye.y + r), Mth.floor(eye.z + r))) {
+            // Reject corners of the scan cube before looking up any block state.
+            if (p.distToCenterSqr(eye) > (r+1.5)*(r+1.5)) continue;
             if (!world.isOutsideBuildHeight(p) && allowed().accepts(world.getBlockState(p))) {
                 nearby.add(p.immutable());
             }
@@ -242,9 +244,11 @@ public final class VeilReach {
         boolean drawn = false;
         BlockPos direct = mc.hitResult instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK
             ? h.getBlockPos() : null;
+        var frustum=mc.gameRenderer==null?null:mc.gameRenderer.mainCamera().getCullFrustum();
         for (BlockPos pos : nearby) {
             if (pos.equals(direct)) continue;
             boolean targeted = aim != null && pos.equals(aim.key());
+            if (!targeted && frustum!=null && !frustum.isVisible(new AABB(pos).inflate(.6))) continue;
             if (!world.getWorldBorder().isWithinBounds(pos)) continue;
             BlockState state = world.getBlockState(pos);
             if (!allowed().accepts(state)) continue;
