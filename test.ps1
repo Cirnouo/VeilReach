@@ -3,6 +3,7 @@ param(
     [string]$Instance = $env:VR_INSTANCE,
     [string]$Jdk = $env:JAVA_HOME,
     [string]$Artifact,
+    [switch]$WithoutLibrary,
     [switch]$WithApi,
     [switch]$Graphics,
     [switch]$Stack,
@@ -27,6 +28,11 @@ $loaded = Copy-Item -LiteralPath $Artifact -Destination $mods -PassThru
 if ((Get-FileHash -LiteralPath $loaded.FullName).Hash -ne $hash) { throw 'Artifact mismatch' }
 Write-Host "Testing $($loaded.Name) $hash"
 $cp = "$deps/mc.jar;$deps/objenesis.jar;$deps/libs/*"
+if (!$WithoutLibrary) {
+    $lib=$env:VR_MALILIB
+    if (!$lib) { $lib=(Get-ChildItem -LiteralPath "$Instance/mods" -Filter '*malilib-fabric*.jar' -File | Select-Object -First 1).FullName }
+    Copy-Item -LiteralPath $lib -Destination "$mods/malilib.jar"
+}
 if ($Stack -or $WithApi) { Copy-Item -LiteralPath "$deps/fabric-api.jar" -Destination $mods }
 foreach ($mod in $ExtraMods) { Copy-Item -LiteralPath $mod -Destination $mods }
 $code = "$PSScriptRoot/veilreach/src/test"
