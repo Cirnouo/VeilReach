@@ -70,6 +70,23 @@ public class Scene {
         }
         if(state==104 && pics>=2) {
             dev.veilreach.GuiTests.closeSamples(mc);
+            dev.veilreach.GuiTests.switcher(mc);
+            state=105;next=ms+500;return;
+        }
+        if (state==105) {
+            snap(mc,"switcher");
+            state=106;next=ms+330;return;
+        }
+        if (state==106 && pics>=3) {
+            dev.veilreach.GuiTests.enterMod(mc);
+            state=107;next=ms+500;return;
+        }
+        if (state==107) {
+            snap(mc,"menu-settings");
+            state=108;next=ms+330;return;
+        }
+        if (state==108 && pics>=4) {
+            dev.veilreach.GuiTests.leaveMod(mc);
             pics=0;
             state=1;
             System.out.println("CHECK create");

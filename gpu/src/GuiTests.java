@@ -20,6 +20,40 @@ public final class GuiTests {
         }
         return null;
     }
+    static net.minecraft.client.gui.screens.Screen menu;
+    private static void click(Minecraft mc,int x,int y) {
+        var screen=mc.gui.screen();
+        screen.mouseClicked(mouse(x,y),false);
+        screen.mouseReleased(mouse(x,y));
+    }
+    private static void selectMod(Minecraft mc,String id) {
+        var entries=fi.dy.masa.malilib.registry.Registry.CONFIG_SCREEN.getAllModsWithConfigScreens();
+        var entry=entries.stream().filter(m->m.modId().equals(id)).findFirst().orElseThrow();
+        int row=entries.indexOf(entry);
+        check(row<10,"entry outside visible test dropdown");
+        click(mc,mc.gui.screen().width-90,33+row*18);
+    }
+    public static void switcher(Minecraft mc) {
+        menu=mc.gui.screen();
+        fi.dy.masa.malilib.MaLiLibConfigs.Generic.ENABLE_CONFIG_SWITCHER.setBooleanValue(true);
+        mc.gui.setScreen(new fi.dy.masa.malilib.MaLiLibConfigGui());
+        click(mc,mc.gui.screen().width-90,14);
+    }
+    public static void enterMod(Minecraft mc) {
+        selectMod(mc,"veilreach");
+        check(mc.gui.screen() instanceof SettingsScreen,"open VeilReach from MaLiLib");
+    }
+    public static void leaveMod(Minecraft mc) {
+        mc.options.guiScale().set(3);
+        mc.resizeGui();
+        click(mc,mc.gui.screen().width-90,14);
+        selectMod(mc,"malilib");
+        check(mc.gui.screen() instanceof fi.dy.masa.malilib.MaLiLibConfigGui,"open MaLiLib from compact VeilReach");
+        mc.options.guiScale().set(2);
+        mc.resizeGui();
+        mc.gui.setScreen(menu);
+        System.out.println("SWITCHER PASS");
+    }
     public static void open(Minecraft mc) {
 
         var controls=new ControlsScreen(null,mc.options);
@@ -85,7 +119,7 @@ public final class GuiTests {
         System.out.println("DRAG PASS "+(dialog.entities?"entities":"blocks"));
     }
     public static void blocks(Minecraft mc) {
-        settings.dialog(false);
+        click(mc,30,settings.height-17);
         dialog=(AllowlistDialog)mc.gui.screen();
         dragList();
         int total=dialog.selected.size();
@@ -104,7 +138,7 @@ public final class GuiTests {
         dialog.selected.clear();
         dialog.accept();
         check(settings.draft.blocks.isEmpty() && VeilReach.settings().values().blocks==null,"draft only");
-        settings.dialog(true);
+        click(mc,130,settings.height-17);
         dialog=(AllowlistDialog)mc.gui.screen();
         dialog.search.setValueWrapper("");
         dialog.filter();

@@ -6,6 +6,8 @@ import fi.dy.masa.malilib.config.options.ConfigHotkey;
 import fi.dy.masa.malilib.event.InitializationHandler;
 import fi.dy.masa.malilib.event.InputEventHandler;
 import fi.dy.masa.malilib.hotkeys.*;
+import fi.dy.masa.malilib.registry.Registry;
+import fi.dy.masa.malilib.util.data.ModInfo;
 import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.KeyMapping;
@@ -46,6 +48,8 @@ public final class Keys implements ClientModInitializer, IKeybindProvider {
         registered = true;
         InputEventHandler.getKeybindManager().registerKeybindProvider(this);
         refresh(VeilReach.settings().values());
+        Registry.CONFIG_SCREEN.registerConfigScreenFactory(
+            new ModInfo("veilreach","VeilReach",()->new SettingsScreen(null)));
     }
     static void refresh(Preferences p) {
         toggle.setBooleanValue(p.enabled);

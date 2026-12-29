@@ -78,7 +78,6 @@ public final class SettingsScreen extends GuiConfigsBase {
     }
     @Override public List<ConfigOptionWrapper> getConfigs() { return rows; }
     @Override protected boolean useKeybindSearch() { return false; }
-    @Override protected void buildConfigSwitcher() {}
     private int lastWidth,lastHeight;
     private boolean compact() {return width<492 || height<227;}
     private int sidebar() {return Math.clamp(width/3,156,228);}
@@ -107,10 +106,17 @@ public final class SettingsScreen extends GuiConfigsBase {
         super.initGui();
         if (compact()) preview.init(8,27,width-16,compactHeight(),true);
         else preview.init(width-sidebar()-8,28,sidebar(),height-62,false);
-        button("blocks",width-170,4,78,()->dialog(false));
-        button("entities",width-87,4,79,()->dialog(true));
-        button("cancel",width-162,height-26,74,()->closeGui(true));
-        button("done",width-83,height-26,75,this::accept);
+        int bw=Math.min(92,(width-31)/4), bottom=height-26;
+        button("blocks",8,bottom,bw,()->dialog(false));
+        button("entities",13+bw,bottom,bw,()->dialog(true));
+        button("cancel",width-13-2*bw,bottom,bw,()->closeGui(true));
+        button("done",width-8-bw,bottom,bw,this::accept);
+    }
+    @Override public boolean onMouseClicked(net.minecraft.client.input.MouseButtonEvent click,boolean twice) {
+        // MaLiLib dispatches buttons before widgets. The compact preview button sits under the open menu.
+        if (modSwitchWidget!=null && modSwitchWidget.isMouseOver((int)click.x(),(int)click.y()))
+            return modSwitchWidget.onMouseClicked(click,twice);
+        return super.onMouseClicked(click,twice);
     }
 
     @Override protected void drawScreenBackground(fi.dy.masa.malilib.render.GuiContext ctx,int mx,int my) {
