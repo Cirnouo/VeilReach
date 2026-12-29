@@ -39,5 +39,13 @@
   "veilreach.name.all": "全選",
   "veilreach.name.none": "清空",
   "veilreach.name.selected": "已選 %s 項",
-  "veilreach.name.unavailable": "無模型或缺少資料"
+  "veilreach.name.unavailable": "無模型或缺少資料",
+  "veilreach.name.preview": "即時預覽",
+  "veilreach.name.simulate": "模擬距離 %s 格",
+  "veilreach.name.normal": "未鎖定",
+  "veilreach.name.blockReady": "方塊鎖定",
+  "veilreach.name.attackOnly": "實體 · 僅攻擊",
+  "veilreach.name.useOnly": "實體 · 僅互動",
+  "veilreach.name.both": "實體 · 雙鍵就緒",
+  "veilreach.name.zero": "距離為 0，透視關閉"
 }

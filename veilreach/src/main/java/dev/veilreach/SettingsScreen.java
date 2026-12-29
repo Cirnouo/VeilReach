@@ -36,6 +36,7 @@ public final class SettingsScreen extends GuiConfigsBase {
         }
     }
 
+    final Preview preview=new Preview(this);
     final Preferences draft=VeilReach.settings().edit();
     final ConfigBooleanHotkeyed enabled=new ConfigBooleanHotkeyed("veilreach.name.enabled",true,"Z");
     final ConfigHotkey configure=new ConfigHotkey("veilreach.name.configure","");
@@ -78,7 +79,7 @@ public final class SettingsScreen extends GuiConfigsBase {
     @Override public List<ConfigOptionWrapper> getConfigs() { return rows; }
     @Override protected boolean useKeybindSearch() { return false; }
     @Override protected void buildConfigSwitcher() {}
-    @Override protected int getBrowserWidth() { return width-16; }
+    @Override protected int getBrowserWidth() { return width-184; }
     @Override protected int getBrowserHeight() { return height-60; }
     @Override protected int getConfigWidth() {
         int label=0;
@@ -90,12 +91,17 @@ public final class SettingsScreen extends GuiConfigsBase {
     }
     @Override public void initGui() {
         super.initGui();
+        preview.init(width-166,28,158,height-62,false);
         button("blocks",width-170,4,78,()->dialog(false));
         button("entities",width-87,4,79,()->dialog(true));
         button("cancel",width-162,height-26,74,()->closeGui(true));
         button("done",width-83,height-26,75,this::accept);
     }
 
+    @Override public void drawContents(fi.dy.masa.malilib.render.GuiContext ctx,int mx,int my,float tick) {
+        super.drawContents(ctx,mx,my,tick);
+        preview.paint(ctx.getGuiGraphics());
+    }
     void dialog(boolean entities) {
         getListWidget().applyPendingModifications();
         minecraft.gui.setScreen(new AllowlistDialog(this,entities));

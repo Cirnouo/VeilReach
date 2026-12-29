@@ -39,5 +39,13 @@
   "veilreach.name.all": "All",
   "veilreach.name.none": "Clear",
   "veilreach.name.selected": "%s selected",
-  "veilreach.name.unavailable": "No model or data"
+  "veilreach.name.unavailable": "No model or data",
+  "veilreach.name.preview": "Live preview",
+  "veilreach.name.simulate": "Distance %s",
+  "veilreach.name.normal": "Unlocked",
+  "veilreach.name.blockReady": "Block ready",
+  "veilreach.name.attackOnly": "Entity · Attack",
+  "veilreach.name.useOnly": "Entity · Use",
+  "veilreach.name.both": "Entity · Both",
+  "veilreach.name.zero": "Off at distance 0"
 }

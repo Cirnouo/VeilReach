@@ -39,5 +39,13 @@
   "veilreach.name.all": "全选",
   "veilreach.name.none": "清空",
   "veilreach.name.selected": "已选 %s 项",
-  "veilreach.name.unavailable": "无模型或缺少数据"
+  "veilreach.name.unavailable": "无模型或缺少数据",
+  "veilreach.name.preview": "实时预览",
+  "veilreach.name.simulate": "模拟距离 %s 格",
+  "veilreach.name.normal": "未锁定",
+  "veilreach.name.blockReady": "方块锁定",
+  "veilreach.name.attackOnly": "实体 · 仅攻击",
+  "veilreach.name.useOnly": "实体 · 仅交互",
+  "veilreach.name.both": "实体 · 双键就绪",
+  "veilreach.name.zero": "距离为 0，透视关闭"
 }
