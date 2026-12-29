@@ -1,0 +1,8 @@
+{
+  "key.veilreach.toggle": "Toggle VeilReach",
+  "veilreach.join_on": "VeilReach on · Press %s to toggle",
+  "veilreach.join_off": "VeilReach off · Press %s to enable",
+  "veilreach.on": "VeilReach on · Aim until the outline changes color, then use",
+  "veilreach.off": "VeilReach off",
+  "veilreach.save_failed": "VeilReach toggled, but could not save preferences"
+}

@@ -1,0 +1,319 @@
+package dev.veilreach;
+
+import static dev.veilreach.Checks.check;
+import java.lang.reflect.*;
+import java.nio.file.*;
+import java.util.*;
+import net.minecraft.client.*;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.multiplayer.*;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gizmos.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.flag.*;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.border.WorldBorder;
+import net.minecraft.world.phys.*;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import org.objenesis.ObjenesisStd;
+
+// Fixtures only: exercise Minecraft.handleKeybinds, its transformed startUseItem,
+// and our real render path without a GPU, a private game account or a server.
+final class ClientChecks {
+    static final ObjenesisStd factory = new ObjenesisStd();
+    static class Client extends Minecraft {
+        Client() { super(null); }
+        @Override public boolean isWindowActive() { return true; }
+        @Override public Entity getCameraEntity() { return player; }
+        @Override public DeltaTracker getDeltaTracker() { return DeltaTracker.ONE; }
+    }
+    static class Interface extends Gui {
+        Interface() { super(null,null,null); }
+        @Override public void handleKeybinds() {}
+    }
+    static class User extends LocalPlayer {
+        User() { super(null,null,null,null,null,null,false,null,null); }
+        @Override public float getViewXRot(float t) { return 0; }
+        @Override public float getViewYRot(float t) { return -90; }
+        @Override public boolean isAlive() { return true; }
+        @Override public boolean isSpectator() { return false; }
+        @Override public boolean isUsingItem() { return false; }
+        @Override public boolean isHandsBusy() { return false; }
+        @Override public boolean isDescending() { return false; }
+        @Override public ItemStack getMainHandItem() { return ItemStack.EMPTY; }
+        @Override public ItemStack getItemInHand(InteractionHand h) { return ItemStack.EMPTY; }
+        Component lastNotice;
+        int notices;
+        @Override public void sendOverlayMessage(Component c) { lastNotice = c; notices++; }
+        @Override public double blockInteractionRange() { return range; }
+        @Override public double entityInteractionRange() { return er; }
+        @Override public boolean isWithinEntityInteractionRange(Entity e, double extra) {
+            return e.getInterpolatedBoundingBox(1).distanceToSqr(getEyePosition()) < (er+extra)*(er+extra);
+        }
+        double er;
+        double range;
+    }
+    static class Actor extends net.minecraft.world.entity.vehicle.minecart.Minecart {
+        Actor() { super(null,null); }
+        AABB box;
+        UUID uid;
+        boolean pickable;
+        @Override public boolean isPickable() {return pickable;}
+        @Override public float getPickRadius() {return 0;}
+        @Override public BlockPos blockPosition() {return BlockPos.containing(box.getCenter());}
+        @Override public UUID getUUID() {return uid;}
+        @Override public AABB getInterpolatedBoundingBox(float part) {return box;}
+        @Override public boolean isPassengerOfSameVehicle(Entity other) {return false;}
+    }
+    static Actor actor(double x) {
+        Actor a=factory.newInstance(Actor.class);
+        a.setId(2000+actors.size());
+        a.uid=UUID.randomUUID();
+        a.pickable=true;
+        a.box=new AABB(x,0,0,x+0.5,1,1);
+        actors.add(a);
+        return a;
+    }
+    static class Mode extends MultiPlayerGameMode {
+        Mode() { super(null,null); }
+        @Override public void stopDestroyBlock() {}
+        @Override public boolean isDestroying() { return false; }
+        @Override public InteractionResult interact(net.minecraft.world.entity.player.Player p, Entity e, EntityHitResult hit, InteractionHand h) {
+            entityClicks.add(e);
+            return InteractionResult.CONSUME;
+        }
+        @Override public InteractionResult useItemOn(LocalPlayer p, InteractionHand h, BlockHitResult hit) {
+            clicks.add(hit.getBlockPos());
+            return InteractionResult.CONSUME;
+        }
+    }
+    static class World extends ClientLevel {
+        World() { super(null,null,null,null,0,0,null,false,0,0); }
+        @Override public BlockState getBlockState(BlockPos p) { return blocks.getOrDefault(p,Blocks.AIR.defaultBlockState()); }
+        @Override public net.minecraft.world.level.material.FluidState getFluidState(BlockPos p) { return getBlockState(p).getFluidState(); }
+        @Override public int getMinY() { return -64; }
+        @Override public int getHeight() { return 384; }
+        @Override public FeatureFlagSet enabledFeatures() { return FeatureFlags.VANILLA_SET; }
+        @Override public WorldBorder getWorldBorder() { return border; }
+        @Override public List<Entity> getEntities(Entity e, AABB bb, java.util.function.Predicate<? super Entity> filter) {
+            return actors.stream().filter(filter).toList();
+        }
+    }
+    static final Map<BlockPos,BlockState> blocks = new HashMap<>();
+    static final List<BlockPos> clicks = new ArrayList<>();
+    static final List<Entity> actors = new ArrayList<>(), entityClicks = new ArrayList<>();
+    static final WorldBorder border = new WorldBorder();
+    static final BlockPos wall = new BlockPos(1,0,0);
+    static final BlockPos front = new BlockPos(2,0,0);
+    static final BlockPos back = new BlockPos(3,0,0);
+    final Client mc = factory.newInstance(Client.class);
+    final User user = factory.newInstance(User.class);
+    final Options options = factory.newInstance(Options.class);
+    final Method keys;
+    final Vec3 eye = new Vec3(0.5,0.5,0.5);
+
+    static void set(Object obj, Class<?> owner, String field, Object value) throws Exception {
+        var f = owner.getDeclaredField(field);
+        f.setAccessible(true);
+        f.set(obj,value);
+    }
+    ClientChecks() throws Exception {
+        mc.level = factory.newInstance(World.class);
+        mc.gameMode = factory.newInstance(Mode.class);
+        mc.player = user;
+        user.range = 4.5;
+        user.er = 3;
+        user.xo = user.yo = user.zo = 0.5;
+        set(user,Entity.class,"position",eye);
+        set(user,Entity.class,"level",mc.level);
+        set(mc,Minecraft.class,"gui",factory.newInstance(Interface.class));
+        set(mc,Minecraft.class,"options",options);
+        for (Field f: Options.class.getFields()) {
+            if (f.getType()==KeyMapping.class && !Modifier.isStatic(f.getModifiers()))
+                set(options,Options.class,f.getName(),new KeyMapping("test."+f.getName(),-1,KeyMapping.Category.MISC));
+        }
+        set(options, Options.class, "keyUse", new KeyMapping("test.press",42,KeyMapping.Category.MISC));
+        set(options, Options.class, "keyHotbarSlots", Collections.nCopies(9,options.keyAttack).toArray(KeyMapping[]::new));
+        set(options, Options.class, "debugKeys", new KeyMapping[0]);
+        set(options, Options.class, "keyMappings", new KeyMapping[]{options.keyUse});
+        set(options, Options.class, "optionsFile", new java.io.File("blank-options.txt"));
+        options.resourcePacks = new ArrayList<>(); options.incompatibleResourcePacks = new ArrayList<>();
+        options.load();
+        options.resourcePacks = new ArrayList<>(); options.incompatibleResourcePacks = new ArrayList<>();
+        options.load();
+        check(Arrays.stream(options.keyMappings).filter(k->k==VeilReach.TOGGLE).count()==1,"register exactly once");
+        keys = Minecraft.class.getDeclaredMethod("handleKeybinds");
+        keys.setAccessible(true);
+    }
+
+    void pick() {
+        mc.hitResult = mc.level.clip(new net.minecraft.world.level.ClipContext(eye,eye.add(user.range,0,0),
+            net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, CollisionContext.empty()));
+    }
+    final Map<BlockPos,BlockState> preview = new HashMap<>();
+    List<LineGizmo> frame() {
+        user.tickCount++;
+        pick();
+        var collector = new SimpleGizmoCollector();
+        preview.clear();
+        try (var ignored = Gizmos.withCollector(collector)) { VeilReach.render(mc, (client,pos,state,partial,alpha) -> {
+            check(alpha>=40 && alpha<=245,"bounded texture alpha");
+            preview.put(pos,state);
+        }); }
+        return collector.drainGizmos().stream().map(i->(LineGizmo)i.gizmo()).toList();
+    }
+    void click(boolean held) throws Exception {
+        pick();
+        KeyMapping.click(options.keyUse.getDefaultKey());
+        options.keyUse.setDown(held);
+        keys.invoke(mc);
+    }
+    void arm() throws Exception {
+        var initial = frame();
+        check(!initial.isEmpty() && initial.stream().noneMatch(l->l.color()==0xffffbc18),"outline before gold");
+        Thread.sleep(365);
+        var after = frame();
+        check(after.size()==12 && after.stream().allMatch(l->l.color()==0xffffbc18),"gold on only the nearest cube");
+    }
+    void toggle() throws Exception {
+        KeyMapping.click(VeilReach.TOGGLE.getDefaultKey());
+        keys.invoke(mc);
+    }
+    void run() throws Exception {
+        check(VeilReach.TOGGLE.saveString().equals("key.keyboard.z"),"current key Z");
+        check(VeilReach.TOGGLE.isDefault(),"Z is default");
+        user.tickCount = 30;
+        keys.invoke(mc);
+        check(user.notices==1 && user.lastNotice.toString().contains("veilreach.join_on"),"show enabled at startup");
+        KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.v"));
+        keys.invoke(mc);
+        check(user.notices==1 && Settings.load(Path.of("config","veilreach.properties")).enabled(),"V leaves VeilReach unchanged");
+        blocks.put(back,Blocks.BARREL.defaultBlockState());
+        blocks.put(front,Blocks.CRAFTING_TABLE.defaultBlockState());
+        check(frame().isEmpty(),"direct targets not marked");
+        check(preview.isEmpty(),"direct targets have no texture overlay");
+        click(false);
+        check(clicks.equals(List.of(front)),"direct use unchanged");
+        blocks.put(wall,Blocks.STONE.defaultBlockState());
+        clicks.clear();
+        check(frame().size()==12,"only front gold candidate");
+        check(preview.size()==1 && preview.get(front).is(Blocks.CRAFTING_TABLE),"texture matches front block");
+        click(false);
+        check(clicks.equals(List.of(wall)),"early use remains vanilla");
+        clicks.clear();
+        frame();
+        KeyMapping.click(options.keyUse.getDefaultKey());
+        Thread.sleep(365);
+        check(frame().stream().noneMatch(l -> l.color()==0xffffbc18),"a queued early tap must never arm on the next frame");
+        keys.invoke(mc);
+        check(clicks.equals(List.of(wall)),"quick tap stays vanilla");
+        clicks.clear();
+        arm();
+        KeyMapping.click(options.keyUse.getDefaultKey());
+        options.keyUse.setDown(true);
+        check(frame().stream().anyMatch(l -> l.color()==0xffffbc18),"preserve gold between button-down and client tick");
+        keys.invoke(mc);
+        check(clicks.equals(List.of(front)),"fresh gold use reaches first target only");
+        for (int i=0; i<6; i++) {
+            set(mc,Minecraft.class,"rightClickDelay",0);
+            keys.invoke(mc);
+            frame();
+        }
+        check(clicks.size()==1,"held use never retriggers");
+        options.keyUse.setDown(false);
+        keys.invoke(mc);
+        clicks.clear();
+        arm();
+        blocks.remove(wall);
+        click(false);
+        check(clicks.equals(List.of(front)) && frame().isEmpty(),"removed wall returns to vanilla");
+        check(preview.isEmpty(),"no stale texture after removing wall");
+        blocks.put(wall,Blocks.STONE.defaultBlockState());
+        clicks.clear();
+        arm();
+        blocks.remove(front);
+        click(false);
+        check(clicks.equals(List.of(wall)),"cannot retarget to rear barrel on click");
+        clicks.clear();
+        arm();
+        blocks.put(front,Blocks.CHEST.defaultBlockState());
+        click(false);
+        check(clicks.equals(List.of(wall)),"new target requires new dwell");
+        blocks.remove(front);
+        arm();
+        user.range=2;
+        clicks.clear();
+        click(false);
+        check(clicks.equals(List.of(wall)) && frame().isEmpty(),"shortened reach invalidates focus");
+        check(preview.isEmpty(),"out of reach textures removed");
+        user.range=4.5;
+        arm();
+        toggle();
+        check(!Settings.load(Path.of("config","veilreach.properties")).enabled() && frame().isEmpty(),"toggle off persists");
+        check(preview.isEmpty(),"off removes texture");
+        clicks.clear();
+        click(false);
+        check(clicks.equals(List.of(wall)),"disabled stays vanilla");
+        toggle();
+        check(Settings.load(Path.of("config","veilreach.properties")).enabled(),"toggle on persists");
+        check(frame().stream().noneMatch(l->l.color()==0xffffbc18),"re-enable starts unlocked");
+        clicks.clear();
+        blocks.clear();
+        Actor first = actor(2.1);
+        check(frame().isEmpty(),"no entity overlay without wall");
+        blocks.put(wall,Blocks.STONE.defaultBlockState());
+        blocks.put(back,Blocks.BARREL.defaultBlockState());
+        Actor second = actor(2.7);
+        check(frame().size()==12 && preview.isEmpty(),"nearer entity hides second entity and barrel");
+        click(false);
+        check(entityClicks.isEmpty() && clicks.equals(List.of(wall)),"early entity press stays vanilla");
+        clicks.clear();
+        arm();
+        click(false);
+        check(entityClicks.size()==1 && entityClicks.getFirst()==first && clicks.isEmpty(),"gold selects nearest entity only");
+        entityClicks.clear();
+        arm();
+        actors.remove(0);
+        click(false);
+        check(entityClicks.isEmpty() && clicks.equals(List.of(wall)),"cannot redirect an entity click");
+        blocks.put(front,Blocks.CRAFTING_TABLE.defaultBlockState());
+        second.box=new AABB(3.02,0,0,3.4,1,1);
+        check(frame().size()==12 && preview.containsKey(front),"front block wins over entity");
+        blocks.remove(front);blocks.remove(back);
+        arm();
+        user.er=2;
+        click(false);
+        check(frame().isEmpty() && entityClicks.isEmpty(),"entity reach independent of block reach");
+        user.er=3;
+        second.pickable=false;
+        check(frame().size()==12,"unpickable entities still visible");
+        Thread.sleep(365);
+        check(frame().stream().noneMatch(l->l.color()==0xffffbc18),"no false gold for unpickable entity");
+        click(false);
+        check(entityClicks.isEmpty(),"no attempt for unpickable entity");
+        second.pickable=true;
+        arm();
+        second.box=second.box.move(-0.2,0,0);
+        check(frame().stream().allMatch(line -> line.color()==0xffffbc18),"moving entity remains under crosshair");
+        second.box=second.box.move(0,0,1.1);
+        click(false);
+        check(entityClicks.isEmpty(),"entity moved away before click");
+        second.box=second.box.move(0,0,-1.1);
+        arm();
+        second.uid=UUID.randomUUID();
+        click(false);
+        check(entityClicks.isEmpty(),"new UUID at reused entity ID must not inherit focus");
+        arm();
+        blocks.remove(wall);
+        click(false);
+        check(entityClicks.isEmpty() && frame().isEmpty(),"removed wall cancels entity redirection");
+        System.out.println("CLIENT CHECKS PASS");
+    }
+}
+
+

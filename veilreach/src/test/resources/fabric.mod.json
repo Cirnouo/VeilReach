@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1, "id": "veilreach_checks", "name": "Headless checks",
+  "version": "1", "environment": "client", "mixins": ["checks.mixins.json"],
+  "depends": {"veilreach":"*"}
+}

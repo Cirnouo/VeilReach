@@ -1,0 +1,4 @@
+{
+  "required":true, "compatibilityLevel":"JAVA_25", "package":"dev.veilreach.testhook",
+  "client":["Headless"], "injectors":{"defaultRequire":1}
+}

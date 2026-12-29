@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "veilreach",
+  "version": "1.1.0+26.3",
+  "name": "VeilReach",
+  "description": "Distance-faded previews of blocks and entities behind walls. Aim until the outline turns gold, then press Use once.",
+  "environment": "client",
+  "mixins": [ "veilreach.mixins.json" ],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "26.3",
+    "java": ">=25"
+  }
+}
+

@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "dev.veilreach.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["KeyMappingAccessor", "OptionsMixin", "MinecraftMixin", "LevelExtractorMixin",
+             "FrameMixin", "LevelRendererMixin", "RenderTypeAccessor", "RenderSetupAccessor", "TextureBindingAccessor"],
+  "injectors": { "defaultRequire": 1 }
+}

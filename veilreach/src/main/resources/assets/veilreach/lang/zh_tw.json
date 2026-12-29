@@ -1,0 +1,8 @@
+{
+  "key.veilreach.toggle": "切換隔牆互動",
+  "veilreach.join_on": "隔牆互動已開啟 · 按 %s 切換",
+  "veilreach.join_off": "隔牆互動已關閉 · 按 %s 開啟",
+  "veilreach.on": "隔牆互動已開啟 · 瞄準至外框變色後按右鍵",
+  "veilreach.off": "隔牆互動已關閉",
+  "veilreach.save_failed": "已切換隔牆互動，但無法儲存設定"
+}
