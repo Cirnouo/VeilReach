@@ -91,6 +91,11 @@ final class ClientChecks {
         actors.add(a);
         return a;
     }
+    static class Wire extends ClientPacketListener {
+        Wire() { super(null,null,null); }
+        int punches;
+        @Override public void send(net.minecraft.network.protocol.Packet<?> packet) { punches++; }
+    }
     static class Mode extends MultiPlayerGameMode {
         Mode() { super(null,null); }
         @Override public boolean isSpectator() {return false;}
@@ -369,11 +374,13 @@ final class ClientChecks {
         check(VeilReach.attack(mc)==null,"weapon range rechecked at click");
         user.max=3;
         frame();
+        Wire wire=factory.newInstance(Wire.class);
+        set(user,LocalPlayer.class,"connection",wire);
         var previous=mc.hitResult;
         KeyMapping.click(options.keyAttack.getDefaultKey());
         options.keyAttack.setDown(true);
         keys.invoke(mc);
-        check(attacks.equals(List.of(second)) && mc.hitResult==previous && VeilReach.holdingAttack(),"real attack path, restore vanilla");
+        check(wire.punches==1 && attacks.equals(List.of(second)) && mc.hitResult==previous && VeilReach.holdingAttack(),"real attack path, restore vanilla");
         check(VeilReach.attack(mc)==null && !VeilReach.use(mc,true),"held and shared lock consumed");
         options.keyAttack.setDown(false);
         VeilReach.input(mc);
