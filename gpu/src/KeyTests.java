@@ -20,6 +20,28 @@ public final class KeyTests {
         event(29,1); event(29,2); event(29,0);
         require(VeilReach.settings().enabled()!=before,"Z must change the value once");
     }
+    public static void entry(Minecraft mc) {
+        Keys.SETTINGS.setKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_F8));
+        event(InputConstants.KEY_F8,1);event(InputConstants.KEY_F8,0);
+        require(mc.gui.screen() instanceof SettingsScreen,"independent settings hotkey");
+        mc.gui.setScreen(null);
+        Keys.SETTINGS.setKey(InputConstants.UNKNOWN);
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("modmenu")) {
+            try {
+                var method=Class.forName("com.terraformersmc.modmenu.ModMenu").getMethod(
+                    "getConfigScreen",String.class,net.minecraft.client.gui.screens.Screen.class);
+                require(method.invoke(null,"veilreach",null) instanceof SettingsScreen,"Mod Menu entry");
+                System.out.println("MOD MENU PASS");
+            } catch (ReflectiveOperationException ex) {throw new AssertionError(ex);}
+        }
+        System.out.println("SETTINGS KEY PASS");
+    }
+    public static void restart(Minecraft mc) {
+        require(!VeilReach.settings().enabled() && Keys.TOGGLE.getTranslatedKeyMessage().getString().contains("Z")
+            && Keys.toggle.getKeybind().getKeys().size()==2,"disabled and Ctrl+Z survived restart");
+        require(VeilReach.settings().values().blocks.contains("minecraft:stone"),"allowlist survived restart");
+        System.out.println("RESTART PASS");
+    }
     public static void run() {
         require(Keys.registered && java.util.Arrays.asList(Minecraft.getInstance().options.keyMappings)
             .containsAll(java.util.List.of(Keys.TOGGLE,Keys.SETTINGS)),"both vanilla rows");

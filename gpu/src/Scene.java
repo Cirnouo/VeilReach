@@ -13,6 +13,8 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.client.player.RemotePlayer;
 public class Scene {
+    static int cartId;
+    static java.util.concurrent.CompletableFuture<Void> reload;
     static int state=0, calls=0;
     static long start=System.nanoTime(), next=0;
     static volatile int pics;
@@ -31,6 +33,10 @@ public class Scene {
         if (ms<next) return;
         if (++calls%80==0) System.out.println("CHECK stage "+state+" screen "+mc.gui.screen()+" player "+(mc.player!=null));
         if(state==0 && mc.isGameLoadFinished() && mc.gui.overlay()==null) {
+            if (new java.io.File(mc.gameDirectory,"check-restart").exists()) {
+                dev.veilreach.KeyTests.restart(mc);
+                mc.stop();state=500;return;
+            }
             dev.veilreach.GuiTests.samples(mc);
             state=100;next=ms+710;return;
         }
@@ -90,7 +96,39 @@ public class Scene {
             next=ms+450;
             return;
         }
-        if(state==20 && pics>=1) {
+        if(state==20 && pics>=1 && mc.getResourcePackRepository().getAvailableIds().contains("file/reload.zip")) {
+            dev.veilreach.GuiTests.pack(mc);
+            state=201;next=ms+650;return;
+        }
+        if(state==201 || state==204 || state==207) {
+            snap(mc,state==201?"preview-default":state==204?"preview-pack":"preview-restored");
+            dev.veilreach.GuiTests.checkPack(mc);
+            mc.gui.setScreen(null);
+            if (state==207) {
+                state=210;next=ms+800;return;
+            }
+            if (state==201) mc.getResourcePackRepository().addPack("file/reload.zip");
+            else mc.getResourcePackRepository().removePack("file/reload.zip");
+            reload=mc.reloadResourcePacks();
+            state++;next=ms+550;return;
+        }
+        if(state==202 || state==205) {
+            if (!reload.isDone() || mc.gui.overlay()!=null) return;
+            reload.join();
+            if (mc.getResourcePackRepository().getSelectedIds().contains("file/reload.zip")!=(state==202))
+                throw new AssertionError("unexpected active resource pack");
+            state++;next=ms+1400;return;
+        }
+        if(state==203 || state==206) {
+            snap(mc,state==203?"world-pack":"world-restored");
+            dev.veilreach.GuiTests.showPack(mc);
+            state++;next=ms+650;return;
+        }
+        if(state==210 && pics>=6) {
+            pics=1;
+            System.out.println("RELOAD PASS");
+        }
+        if((state==20 || state==210) && pics==1) {
             server.execute(()-> {var p=server.getPlayerList().getPlayers().getFirst();p.teleportTo(p.level(),0.5,100,-1.35,Set.of(),0f,0f,false);});
             state=21;next=ms+1200;return;
         }
@@ -159,6 +197,22 @@ public class Scene {
         if(state==11) {
             System.out.println("CHECK entity screen "+mc.gui.screen());
             assertContainer(mc);
+            mc.player.closeContainer();
+            state=110;next=ms+1200;return;
+        }
+        if(state==110) {
+            var box=mc.player.getBoundingBox().inflate(6);
+            var carts=mc.level.getEntitiesOfClass(net.minecraft.world.entity.vehicle.minecart.MinecartChest.class,box);
+            if (carts.size()!=1) throw new AssertionError("Missing attack sample");
+            cartId=carts.getFirst().getId();
+            KeyMapping.click(mc.options.keyAttack.getDefaultKey());
+            state=111;next=ms+900;return;
+        }
+        if(state==111) {
+            if (mc.level.getEntity(cartId)!=null) throw new AssertionError("Chest minecart not hit");
+            if (mc.level.getBlockState(new BlockPos(0,101,2)).isAir()) throw new AssertionError("Wall damaged");
+            System.out.println("NATIVE ATTACK PASS");
+            dev.veilreach.KeyTests.entry(mc);
             dev.veilreach.GuiTests.open(mc);
             state=12;next=ms+730;return;
         }

@@ -10,6 +10,8 @@ param(
     [string[]]$ExtraMods = @(),
     [string]$SeedConfig,
     [string]$Pack,
+    [string]$ReloadPack,
+    [switch]$Restart,
     [string]$RunRoot = "$PSScriptRoot/.runs"
 )
 $ErrorActionPreference = 'Stop'
@@ -41,6 +43,11 @@ $game = @('--gameDir',$run,'--version','26.3')
 if ($Graphics) {
     $code = "$PSScriptRoot/gpu"
     $files = "$code/src"
+    if ($Restart) {New-Item "$run/check-restart" -ItemType File|Out-Null}
+    if ($ReloadPack) {
+        New-Item -ItemType Directory -Path "$run/resourcepacks" -Force | Out-Null
+        Copy-Item -LiteralPath $ReloadPack -Destination "$run/resourcepacks/reload.zip"
+    }
     $game += & "$code/client.ps1" -Run $run -Instance $Instance -Stack:$Stack -Pack $Pack
 }
 $sources = (Get-ChildItem -LiteralPath $files -Filter '*.java' -Recurse).FullName
@@ -57,7 +64,10 @@ try {
     Get-Content -LiteralPath game.log -Tail 14
     if ($exitCode) { throw "Client exited with $exitCode" }
     $log = Get-Content -Raw -LiteralPath game.log
-    if ($Graphics) {
+    if ($Restart) {
+        if ($log -notmatch 'RESTART PASS') {throw 'Restart failed'}
+    } elseif ($Graphics) {
+        if ($ReloadPack -and $log -notmatch 'RELOAD PASS') {throw 'Reload failed'}
         & "$code/verify.ps1" -Run $run -Log $log
     } elseif ($log -notmatch 'VEILREACH PASS [1-9][0-9]* checks' -or $log -notmatch 'CLIENT CHECKS PASS') {
         throw 'Incomplete headless run'

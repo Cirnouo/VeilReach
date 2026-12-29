@@ -21,7 +21,7 @@ public final class GuiTests {
         return null;
     }
     public static void open(Minecraft mc) {
-        mc.player.closeContainer();
+
         var controls=new ControlsScreen(null,mc.options);
         mc.gui.setScreen(controls);
         var button=find(controls);
@@ -93,6 +93,33 @@ public final class GuiTests {
     public static void closeSamples(Minecraft mc) {
         mc.gui.setScreen(settings.getParent());
     }
+    static Set<String> before;
+    public static void pack(Minecraft mc) {
+        settings=new SettingsScreen(null);
+        mc.gui.setScreen(settings);
+        settings.dialog(false);
+        dialog=(AllowlistDialog)mc.gui.screen();
+        dialog.search.setValueWrapper("石头");
+        dialog.filter();
+        check(!dialog.rows.isEmpty(),"search stone");
+        dialog.selected.add("minecraft:stone");
+        dialog.search.setValueWrapper("箱子"); dialog.filter();
+        before=Set.copyOf(dialog.selected);
+        dialog.accept();
+        settings.nearModel.setIntegerValue(17);
+        settings.preview.setValueRelative(.1);
+    }
+    public static void showPack(Minecraft mc) {
+        mc.gui.setScreen(settings);
+        settings.dialog(false);
+        dialog=(AllowlistDialog)mc.gui.screen();
+        check(before.equals(dialog.selected),"pack reload changed selection");
+        dialog.accept();
+    }
+    public static void checkPack(Minecraft mc) {
+        check(settings.readDraft().nearModelTransparency==17 && settings.draft.blocks.equals(before),
+            "pack reload lost preferences");
+    }
     public static void finish(Minecraft mc) {
         dialog.onKeyTyped(new net.minecraft.client.input.KeyEvent(41,0,0));
         check(mc.gui.screen()==settings && settings.draft.entities==null,"cancel entity edits");
@@ -109,6 +136,11 @@ public final class GuiTests {
         check(stored.dwellMs==475 && stored.nearColor.equals("#1122FF"),"saved settings");
         var reopened=new SettingsScreen(null);
         check(reopened.delay.getIntegerValue()==475 && reopened.near.getStringValue().equals("#1122FF"),"reopen");
+        mc.gui.setScreen(reopened);
+        reopened.enabled.setBooleanValue(false);
+        reopened.enabled.getKeybind().setValueFromString("LEFT_CONTROL,Z");
+        reopened.draft.blocks=Set.of("minecraft:stone","minecraft:chest");
+        reopened.accept();
         System.out.println("GUI PASS");
     }
 }
