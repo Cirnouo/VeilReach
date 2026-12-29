@@ -37,8 +37,7 @@ public final class Checks implements BlockGetter {
     }
 
     public static void run() throws Exception {
-        
-        
+
         transformed(Minecraft.class, "press");
         transformed(Minecraft.class, "keys");
         transformed(Minecraft.class, "use");
@@ -65,7 +64,7 @@ public final class Checks implements BlockGetter {
         world.geometry();
         world.focus();
         world.style();
-        world.settings(); new ClientChecks().run();
+        world.settings(); ConfigChecks.run(); new ClientChecks().run();
         System.out.println("VEILREACH PASS "+count+" checks");
     }
 
@@ -193,6 +192,3 @@ public final class Checks implements BlockGetter {
         check(!Settings.load(path).toggle().showTextures(),"outlines-only choice survives toggle");
     }
 }
-
-
-
