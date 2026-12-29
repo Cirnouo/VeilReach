@@ -93,7 +93,33 @@ final class ConfigStore {
             }
             JsonObject root = current(file);
             Preferences p = Preferences.decode(root);
-            if (Files.exists(legacy)) return Preferences.decode(convert(properties(legacy),1,STEPS));
+            if (Files.exists(legacy) && root.has(MIRROR)) {
+                JsonObject raw = properties(legacy);
+                JsonObject imported = convert(raw,1,STEPS);
+                JsonObject normalized = convert(imported,0,STEPS);
+                JsonObject old = root.getAsJsonObject(MIRROR);
+                if (root.has(PREVIOUS) && normalized.equals(root.get(PREVIOUS))) {
+                    write(legacy,p);
+                    return p;
+                }
+                boolean changed=false;
+                for (String k : List.of("enabled","dwellMs","farColor","nearColor","readyColor","showTextures")) {
+                    if (!raw.has(k) || Objects.equals(normalized.get(k),old.get(k))) continue;
+                    if (k.equals("showTextures")) {
+                        p.farModelTransparency=imported.get("farModelTransparency").getAsInt();
+                        p.nearModelTransparency=imported.get("nearModelTransparency").getAsInt();
+                    } else {
+                        root.add(k,imported.get(k));
+                    }
+                    changed=true;
+                }
+                if (changed) {
+                    root.addProperty("farModelTransparency",p.farModelTransparency);
+                    root.addProperty("nearModelTransparency",p.nearModelTransparency);
+                    p=Preferences.decode(root);
+                    write(legacy,p);
+                }
+            }
             return p;
         } catch (IOException | RuntimeException bad) {
             LOG.warn("Settings preserved after read error: {}",file,bad);
