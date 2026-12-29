@@ -126,7 +126,9 @@ public final class GuiTests {
     }
     public static void indicator(int index) {
         var p=settings.preview;
-        settings.mode.setOptionListValue(SettingsScreen.Indicator.values()[index]);
+        // Click MaLiLib's actual option row so its label and the draft update together.
+        if (settings.mode.getOptionListValue()!=SettingsScreen.Indicator.values()[index])
+            click(Minecraft.getInstance(),190,169);
         check(settings.readDraft().indicatorMode.equals(SettingsScreen.Indicator.values()[index].name()),"indicator draft");
         check(p.entity.mode==1 && p.block.mode==1,"indicator change preserves readiness");
     }
