@@ -49,6 +49,17 @@ public final class VeilReach {
     }
     private static final Focus focus = new Focus(), attackFocus = new Focus();
     private static int ready;
+    private static boolean entityCue;
+    public static void drawCue(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+        if (entityCue) Cue.draw(g, prefs.values(), ready, g.guiWidth()/2, g.guiHeight()/2+15);
+    }
+
+    private static Outline outline(Minecraft mc, Aim aim, double dist, int vision) {
+        float progress = aim == null ? 0 : progress(mc, aim);
+        Outline line = Outline.style(prefs,dist,vision,progress);
+        if (progress == 1 && entityCue) return new Outline(Cue.color(prefs.values(),ready),line.width());
+        return line;
+    }
     private static void clearFocus() {
         ready = 0;
         focus.clear();
@@ -234,7 +245,7 @@ public final class VeilReach {
                     var surface = shape.clip(eye, center, pos);
                     if (firstEntity(scene.blockers(), eye, surface == null ? center : surface.getLocation()) != null) continue;
                 }
-                Outline.style(prefs, dist, vision, targeted ? progress(mc, aim) : 0).draw(pos, shape);
+                outline(mc, targeted ? aim : null, dist, vision).draw(pos, shape);
                 drawn |= targeted;
                 int alpha = Outline.textureAlpha(prefs, dist, vision);
                 if (alpha > 0) textures.extract(mc, pos, state, part, alpha);
@@ -258,7 +269,7 @@ public final class VeilReach {
             // The cart and some mobs extend outside their selection box. Keep the projected
             // edges in place but draw them in front of the model in the overlay depth buffer.
             AABB lines = new AABB(camera.lerp(box.getMinPosition(), 0.5), camera.lerp(box.getMaxPosition(), 0.5));
-            Outline.style(prefs, dist, vision, targeted ? progress(mc, aim) : 0).draw(BlockPos.ZERO, Shapes.create(lines));
+            outline(mc, targeted ? aim : null, dist, vision).draw(BlockPos.ZERO, Shapes.create(lines));
             drawn |= targeted;
             int alpha = Outline.textureAlpha(prefs, dist, vision);
             if (alpha > 0) textures.extractEntity(mc, entity, part, alpha);
@@ -278,6 +289,7 @@ public final class VeilReach {
         long now = Util.getMillis();
         float use = step(focus, mc.options.keyUse, aim.key(), aim.use() ? aim.kind() : null, now);
         float attack = step(attackFocus, mc.options.keyAttack, aim.key(), aim.attack(), now);
+        entityCue = aim.result() instanceof EntityHitResult;
         ready = (attack == 1 ? 1 : 0) | (use == 1 ? 2 : 0);
         return Math.max(attack, use);
     }

@@ -4,5 +4,7 @@
   "veilreach.join_off": "隔墙交互已关闭 · 按 %s 开启",
   "veilreach.on": "隔墙交互已开启 · 瞄准至轮廓变色后右键",
   "veilreach.off": "隔墙交互已关闭",
-  "veilreach.save_failed": "隔墙交互已切换，但无法保存配置"
+  "veilreach.save_failed": "隔墙交互已切换，但无法保存配置",
+  "veilreach.attack_only": "仅攻击",
+  "veilreach.use_only": "仅交互"
 }
