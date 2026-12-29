@@ -215,6 +215,18 @@ public final class GuiTests {
             .anyMatch(r->r.id().equals("minecraft:painting")),"painting on screen while held");
         dialog.mouseReleased(mouse(thumbX,lastY));
         check(beforeDrag.equals(dialog.selected),"painting drag leaves selection unchanged");
+        dialog.search.setValueWrapper("minecraft:painting");
+        dialog.filter();
+        check(dialog.offset==0 && dialog.rows.size()==1 && dialog.rows.getFirst().id().equals("minecraft:painting"),
+            "painting search");
+        click(mc,dialog.width/2,dialog.top+10);
+        check(dialog.selected.contains("minecraft:painting")!=beforeDrag.contains("minecraft:painting"),
+            "toggle the filtered painting");
+        click(mc,dialog.width/2,dialog.top+10);
+        check(beforeDrag.equals(dialog.selected),"restore painting selection");
+        dialog.search.setValueWrapper("");
+        dialog.filter();
+        System.out.println("PAINTING SEARCH PASS "+(mc.level==null?"menu":"world"));
         System.out.println("PAINTING DRAG PASS "+(mc.level==null?"menu":"world"));
     }
     public static void closeSamples(Minecraft mc) {
