@@ -71,9 +71,13 @@ final class Preview {
         var settings=new Settings(p);
         int top=y+(compact?1:21),bottom=y+h-(compact?1:65);
         boolean reserveHint="TEXT".equals(p.indicatorMode) || "ICON".equals(p.indicatorMode);
-        int available=bottom-top-(reserveHint?14:0);
+        int available=bottom-top;
         int mid=top+available/2;
         var size=scale(compact?w/2:w,available);
+        // Make room only on the entity side, and only if the hint would clip.
+        int hintSpace=reserveHint?Math.clamp(30-(available-size.player()),0,14):0;
+        int entityY=mid-hintSpace/2;
+        int playerSize=Math.min(size.player(),available-hintSpace-6);
         g.fill(x,y,x+w,y+h,0xc412151b);
         g.outline(x,y,w,h,0xff565d69);
         if (!compact) g.centeredText(mc.font,label("preview"),x+w/2,y+8,0xffd9e9ff);
@@ -104,13 +108,13 @@ final class Preview {
             }
             if (mobAlpha!=0) {
                 var player=samples.state(EntityTypes.PLAYER);
-                if (player!=null) cells.add(new Miniatures.Cell(b,mid-top,size.player(),player,mobAlpha));
+                if (player!=null) cells.add(new Miniatures.Cell(b,entityY-top,playerSize,player,mobAlpha));
             }
             Miniatures.show(x,top,w,bottom-top,cells);
         }
         var box=Outline.style(settings,blockDistance,p.visionDistance,block.mode);
         cage(g,x+a,mid,size.block(),box,false);
-        drawEntity(g,settings,entityDistance,entity.mode,x+b,mid,size.player(),Math.min(bottom-13,mid+size.player()/2+3));
+        drawEntity(g,settings,entityDistance,entity.mode,x+b,entityY,playerSize,Math.min(bottom-13,entityY+playerSize/2+3));
     }
 
     static void drawEntity(GuiGraphicsExtractor g,Settings settings,double distance,int mask,int cx,int cy,int size,int hintY) {
