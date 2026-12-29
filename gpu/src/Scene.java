@@ -40,6 +40,9 @@ public class Scene {
         var server=mc.getSingleplayerServer();
         if (state==1 && server!=null && mc.player!=null && mc.gui.screen()==null && mc.player.tickCount>6) {
             state=2;
+            if (!new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SPEAR)
+                    .has(net.minecraft.core.component.DataComponents.PIERCING_WEAPON))
+                throw new AssertionError("Unexpected native spear behavior");
             System.out.println("CHECK building");
             next=ms+5350;
             server.execute(()->{

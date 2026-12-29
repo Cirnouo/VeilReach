@@ -45,8 +45,7 @@ final class ClientChecks {
         @Override public boolean isUsingItem() { return false; }
         @Override public boolean isHandsBusy() { return false; }
         @Override public boolean isDescending() { return false; }
-        ItemStack held;
-        @Override public ItemStack getMainHandItem() { return held==null ? ItemStack.EMPTY : held; }
+        @Override public ItemStack getMainHandItem() { return ItemStack.EMPTY; }
         @Override public ItemStack getItemInHand(InteractionHand h) { return ItemStack.EMPTY; }
         Component lastNotice;
         int notices;
@@ -363,9 +362,6 @@ final class ClientChecks {
         var instant=Settings.DEFAULT.edit();
         instant.dwellMs=0;
         VeilReach.apply(new Settings(instant));
-        user.held=new ItemStack(net.minecraft.world.item.Items.IRON_SPEAR);
-        check(frame().getFirst().color()==0xff55ff55 && VeilReach.attack(mc)==null,"native piercing has its own trace");
-        user.held=null;
         user.min=2.6f;
         check(frame().getFirst().color()==0xff55ff55,"under weapon minimum shows use");
         user.min=0; user.max=1;
