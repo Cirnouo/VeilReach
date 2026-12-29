@@ -33,6 +33,16 @@ public final class GuiTests {
         check(settings.readDraft().visionDistance==16,"limit");
         settings.distance.setIntegerValue(5);
     }
+    public static void preview(Minecraft mc,int mode) {
+        while (settings.preview.mode!=mode) settings.preview.cycle();
+        settings.preview.setValueRelative(mode==0?.4:.2);
+        settings.enabled.setBooleanValue(false);
+        check(VeilReach.settings().enabled(),"live preview must not change play");
+    }
+    public static void narrow(Minecraft mc,boolean narrow) {
+        mc.options.guiScale().set(narrow?3:2);
+        mc.resizeGui();
+    }
     public static void blocks(Minecraft mc) {
         settings.dialog(false);
         dialog=(AllowlistDialog)mc.gui.screen();

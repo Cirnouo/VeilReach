@@ -79,8 +79,12 @@ public final class SettingsScreen extends GuiConfigsBase {
     @Override public List<ConfigOptionWrapper> getConfigs() { return rows; }
     @Override protected boolean useKeybindSearch() { return false; }
     @Override protected void buildConfigSwitcher() {}
-    @Override protected int getBrowserWidth() { return width-184; }
-    @Override protected int getBrowserHeight() { return height-60; }
+    private int lastWidth,lastHeight;
+    private boolean compact() {return width<492 || height<227;}
+    private int sidebar() {return Math.clamp(width/3,156,228);}
+    private int compactHeight() {return Math.clamp(height/4,55,76);}
+    @Override protected int getBrowserWidth() { return compact()?width-16:width-sidebar()-24; }
+    @Override protected int getBrowserHeight() { return height-60-(compact()?compactHeight()+3:0); }
     @Override protected int getConfigWidth() {
         int label=0;
         for (var row:rows) label=Math.max(label,Minecraft.getInstance().font.width(row.getConfig().getConfigGuiDisplayName()));
@@ -90,8 +94,19 @@ public final class SettingsScreen extends GuiConfigsBase {
         addButton(new ButtonGeneric(x,y,w,20,label(key)),(b,mouse)->action.run());
     }
     @Override public void initGui() {
+        int y=27+(compact()?compactHeight()+3:0);
+        if (y!=getListY() || lastWidth!=width || lastHeight!=height) {
+            int offset=lastWidth==0?0:getListWidget().getScrollbar().getValue();
+            if (lastWidth!=0) getListWidget().applyPendingModifications();
+            setListPosition(8,y);
+            reCreateListWidget();
+            getListWidget().getScrollbar().setValue(offset);
+            lastWidth=width;
+            lastHeight=height;
+        }
         super.initGui();
-        preview.init(width-166,28,158,height-62,false);
+        if (compact()) preview.init(8,27,width-16,compactHeight(),true);
+        else preview.init(width-sidebar()-8,28,sidebar(),height-62,false);
         button("blocks",width-170,4,78,()->dialog(false));
         button("entities",width-87,4,79,()->dialog(true));
         button("cancel",width-162,height-26,74,()->closeGui(true));

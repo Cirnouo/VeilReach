@@ -164,6 +164,21 @@ public class Scene {
         }
         if(state==12){
             snap(mc,"settings");
+            dev.veilreach.GuiTests.preview(mc,1);
+            state=121;next=ms+350;return;
+        }
+        if(state>=121 && state<=124) {
+            snap(mc,"preview-"+(state-120));
+            if (state<124) dev.veilreach.GuiTests.preview(mc,state-119);
+            else dev.veilreach.GuiTests.narrow(mc,true);
+            state++;next=ms+500;return;
+        }
+        if(state==125) {
+            snap(mc,"compact");
+            dev.veilreach.GuiTests.narrow(mc,false);
+            state=126;next=ms+550;return;
+        }
+        if(state==126) {
             dev.veilreach.GuiTests.blocks(mc);
             state=13;next=ms+630;return;
         }
@@ -177,7 +192,7 @@ public class Scene {
             snap(mc,"types");
             state=15;next=ms+670;return;
         }
-        if(state==15 && pics>=8){
+        if(state==15 && pics>=13){
             if (!dev.veilreach.GuiTests.scroll(row++)) {next=ms+75;return;}
             state=115;next=ms+100;return;
         }
