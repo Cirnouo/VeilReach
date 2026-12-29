@@ -134,7 +134,11 @@ final class AllowlistDialog extends GuiDialogBase {
             if (on) g.fill(x+7,y+10,x+13,y+16,0xff63cfff);
             boolean missing=false;
             if (row.entry instanceof net.minecraft.world.level.block.Block b) {
-                var stack=icons.computeIfAbsent(b,key->b.asItem().getDefaultInstance());
+                var stack=net.minecraft.world.item.ItemStack.EMPTY;
+                if (minecraft.level!=null) {
+                    try { stack=icons.computeIfAbsent(b,key->b.asItem().getDefaultInstance()); }
+                    catch (RuntimeException problem) { Miniatures.warn(b,problem); }
+                }
                 if (!stack.isEmpty()) g.item(stack,x+23,y+5);
                 else {
                     try {

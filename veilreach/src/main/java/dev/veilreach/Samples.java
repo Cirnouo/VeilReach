@@ -62,6 +62,7 @@ final class Samples {
                 painting.lightCoordsPerBlock=new int[]{LightCoordsUtil.FULL_BRIGHT};
             }
             if (state instanceof ItemEntityRenderState item && item.item.isEmpty()) {
+                if (mc.level==null) return null; // Item components are bound only after joining.
                 mc.getItemModelResolver().updateForTopItem(item.item,net.minecraft.world.item.Items.DIAMOND.getDefaultInstance(),
                     net.minecraft.world.item.ItemDisplayContext.GROUND,mc.level,null,0);
                 item.count=1;

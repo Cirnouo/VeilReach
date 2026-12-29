@@ -44,6 +44,14 @@ public class Scene {
         }
         if(state==102) {
             row=0;
+            dev.veilreach.GuiTests.blocks(mc);
+            state=103;next=ms+500;return;
+        }
+        if(state==103) {
+            snap(mc,"menu-blocks");
+            state=104;next=ms+400;return;
+        }
+        if(state==104 && pics>=2) {
             dev.veilreach.GuiTests.closeSamples(mc);
             pics=0;
             state=1;
