@@ -37,6 +37,12 @@ public final class Keys implements ClientModInitializer, IKeybindProvider {
             toggle.setBooleanValue(VeilReach.settings().enabled());
             return true;
         });
+        open.getKeybind().setCallback((action,key) -> {
+            Minecraft mc=Minecraft.getInstance();
+            if (mc.gui.screen()!=null) return false;
+            mc.gui.setScreen(new SettingsScreen(null));
+            return true;
+        });
         registered = true;
         InputEventHandler.getKeybindManager().registerKeybindProvider(this);
         refresh(VeilReach.settings().values());

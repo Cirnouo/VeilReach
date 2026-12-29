@@ -17,6 +17,12 @@
   "entrypoints": {
     "client": [
       "dev.veilreach.Keys"
+    ],
+    "modmenu": [
+      "dev.veilreach.MenuEntry"
     ]
+  },
+  "suggests": {
+    "modmenu": "*"
   }
 }
