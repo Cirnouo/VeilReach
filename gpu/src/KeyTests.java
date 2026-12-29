@@ -40,7 +40,26 @@ public final class KeyTests {
         require(!VeilReach.settings().enabled() && Keys.TOGGLE.getTranslatedKeyMessage().getString().contains("Z")
             && Keys.toggle.getKeybind().getKeys().size()==2,"disabled and Ctrl+Z survived restart");
         require(VeilReach.settings().values().blocks.contains("minecraft:stone"),"allowlist survived restart");
-        System.out.println("RESTART PASS");
+        var screen=new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(mc.gui.screen(),mc.options);
+        mc.gui.setScreen(screen);
+        String chord=Keys.TOGGLE.getTranslatedKeyMessage().getString();
+        for (var child:screen.children()) {
+            if (!(child instanceof net.minecraft.client.gui.components.AbstractSelectionList<?> list)) continue;
+            for(int index=0;index<list.children().size();index++) {
+                Object entry=list.children().get(index);
+                if (!(entry instanceof net.minecraft.client.gui.components.events.ContainerEventHandler container)) continue;
+                for (var button:container.children()) {
+                    if (button instanceof net.minecraft.client.gui.components.AbstractButton b
+                        && b.getMessage().getString().contains(chord)) {
+                        list.setScrollAmount(list.getRowTop(index)-screen.height/2);
+                        System.out.println("VISIBLE CHORD "+chord);
+                        System.out.println("RESTART PASS");
+                        return;
+                    }
+                }
+            }
+        }
+        throw new AssertionError("No control for "+chord);
     }
     public static void run() {
         require(Keys.registered && java.util.Arrays.asList(Minecraft.getInstance().options.keyMappings)

@@ -35,10 +35,17 @@ public class Scene {
         if(state==0 && mc.isGameLoadFinished() && mc.gui.overlay()==null) {
             if (new java.io.File(mc.gameDirectory,"check-restart").exists()) {
                 dev.veilreach.KeyTests.restart(mc);
-                mc.stop();state=500;return;
+                state=501;next=ms+780;return;
             }
             dev.veilreach.GuiTests.samples(mc);
             state=100;next=ms+710;return;
+        }
+        if(state==501) {
+            snap(mc,"bindings");
+            state=502;next=ms+500;return;
+        }
+        if(state==502 && pics>0) {
+            mc.stop();state=500;return;
         }
         if(state==100) {
             snap(mc,"menu-types");
