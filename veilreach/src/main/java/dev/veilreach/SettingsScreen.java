@@ -25,7 +25,7 @@ public final class SettingsScreen extends GuiConfigsBase {
         }
     }
 
-    private static final class Hex extends ConfigColor {
+    static final class Hex extends ConfigColor {
         Hex(String id, String value) { super("veilreach.name."+id,"0xFF"+value.substring(1)); }
         @Override public String getStringValue() {
             return String.format(Locale.ROOT,"#%06X",getIntegerValue() & 0xffffff);
