@@ -38,5 +38,6 @@
   "veilreach.name.defaults": "恢复默认",
   "veilreach.name.all": "全选",
   "veilreach.name.none": "清空",
-  "veilreach.name.selected": "已选 %s 项"
+  "veilreach.name.selected": "已选 %s 项",
+  "veilreach.name.unavailable": "无模型或缺少数据"
 }

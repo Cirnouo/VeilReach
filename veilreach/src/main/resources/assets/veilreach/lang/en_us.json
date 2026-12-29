@@ -38,5 +38,6 @@
   "veilreach.name.defaults": "Defaults",
   "veilreach.name.all": "All",
   "veilreach.name.none": "Clear",
-  "veilreach.name.selected": "%s selected"
+  "veilreach.name.selected": "%s selected",
+  "veilreach.name.unavailable": "No model or data"
 }

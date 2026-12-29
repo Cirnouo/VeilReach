@@ -4,6 +4,6 @@
   "package": "dev.veilreach.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": ["KeyMappingAccessor", "ControlsMixin", "OptionsMixin", "MinecraftMixin", "LevelExtractorMixin",
-             "HudMixin", "FrameMixin", "LevelRendererMixin", "RenderTypeAccessor", "RenderSetupAccessor", "TextureBindingAccessor"],
+             "GameRendererMixin", "HudMixin", "FrameMixin", "LevelRendererMixin", "RenderTypeAccessor", "RenderSetupAccessor", "TextureBindingAccessor"],
   "injectors": { "defaultRequire": 1 }
 }

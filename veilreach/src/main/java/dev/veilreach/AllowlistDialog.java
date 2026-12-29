@@ -20,6 +20,7 @@ final class AllowlistDialog extends GuiDialogBase {
     final Set<String> selected=new LinkedHashSet<>();
     GuiTextFieldGeneric search;
     private final Map<Object,net.minecraft.world.item.ItemStack> icons=new IdentityHashMap<>();
+    private final Samples samples=new Samples();
     String query="";
     int offset, top, count;
 
@@ -119,6 +120,7 @@ final class AllowlistDialog extends GuiDialogBase {
         var g=ctx.getGuiGraphics();
         int x=dialogLeft+6, right=dialogLeft+dialogWidth-9;
         if (rows.isEmpty()) g.centeredText(font,label("empty"),width/2,top+12,0xffcccccc);
+        List<Miniatures.Cell> cells=new ArrayList<>();
         for (int i=0;i<count && i+offset<rows.size();i++) {
             Row row=rows.get(offset+i);
             int y=top+i*ROW;
@@ -127,15 +129,31 @@ final class AllowlistDialog extends GuiDialogBase {
             boolean on=selected.contains(row.id);
             g.outline(x+4,y+7,12,12,on?0xff9be4ff:0xff999999);
             if (on) g.fill(x+7,y+10,x+13,y+16,0xff63cfff);
+            boolean missing=false;
             if (row.entry instanceof net.minecraft.world.level.block.Block b) {
                 var stack=icons.computeIfAbsent(b,key->b.asItem().getDefaultInstance());
                 if (!stack.isEmpty()) g.item(stack,x+23,y+5);
-                else g.centeredText(font,"–",x+31,y+9,0xff999999);
+                else {
+                    try {
+                        var model=Miniatures.block(b);
+                        if (model!=null) cells.add(new Miniatures.Cell(12,i*ROW+13,20,model,255));
+                        else missing=true;
+                    } catch (RuntimeException problem) {
+                        Miniatures.warn(b,problem);
+                        missing=true;
+                    }
+                }
+            } else {
+                var model=samples.state((net.minecraft.world.entity.EntityType<?>)row.entry);
+                if (model==null) missing=true;
+                else cells.add(new Miniatures.Cell(12,i*ROW+13,22,model,255));
             }
+            if (missing) g.centeredText(font,"–",x+31,y+9,0xff999999);
             int left=x+46;
             g.text(font,font.plainSubstrByWidth(row.text,right-left-5),left,y+3,on?-1:0xffcccccc);
-            g.text(font,font.plainSubstrByWidth(row.id,right-left-5),left,y+14,0xff9ca7b4);
+            g.text(font,font.plainSubstrByWidth((missing ? label("unavailable")+" · " : "")+row.id,right-left-5),left,y+14,0xff9ca7b4);
         }
+        Miniatures.show(x+19,top,24,count*ROW,cells);
         if (rows.size()>count) {
             int h=ROW*count, thumb=Math.max(8,h*count/rows.size());
             int y=top+offset*(h-thumb)/(rows.size()-count);
