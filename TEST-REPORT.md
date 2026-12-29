@@ -1,15 +1,23 @@
-# VeilReach 2.0.1 本机验收记录
+# VeilReach 2.0.2 本机验收记录
 
 测试日期为 2026-12-29。平台为 Windows，JDK 25，Minecraft Java 26.3，Fabric Loader 0.20.1，MaLiLib 0.30.4。测试均使用独立目录和临时世界。没有覆盖日常游戏配置、模组或存档。
 
 ## 产物
 
-- 文件名为 `VeilReach-2.0.1+mc26.3-fabric.jar`，Fabric 元数据版本为 `2.0.1+26.3`，运行环境为 `client`。
-- SHA-256 为 `8E68BDF368A8A4E063DA0BB6664C0BBA8EE8029536FE6131512C00B2597CE190`。
-- 首个包含最终运行时代码的提交为 `63d3e2a`。交付清单在仓库外另列最终本地 main 的完整提交号、签名核验及源码包校验值。
+- 文件名为 `VeilReach-2.0.2+mc26.3-fabric.jar`，Fabric 元数据版本为 `2.0.2+26.3`，运行环境为 `client`。
+- SHA-256 为 `D1C09DF2E51AA86B7766159DA089F0E6518392D15D4A76D38D6FF6F0EB8F247F`。
+- 首个包含最终运行时代码的提交为 `3adce49`。交付清单在仓库外另列最终本地 main 的完整提交号、签名核验及源码包校验值。
 - 检查 JAR 中只有 VeilReach 的类、语言文件、Mixin 与 Fabric 元数据和 JAR 清单。没有嵌入游戏文件、前置、测试模组、配置或密钥。
 
-## 2.0.1 专项回归
+## 2.0.2 画作预览崩溃回归
+
+- 复现时使用上个正式版 VeilReach 2.0.1、MaLiLib、Fabric API、More Culling 1.9.2、Cloth Config 26.3.172 和测试辅助模组，使用默认资源。启用画作剔除后，主菜单实体列表滑到画作即触发与用户报告一致的空指针异常。调用栈位于 PaintingRenderer 的 More Culling 绘制逻辑，缺少方块坐标数组。
+- 修补后先用同一环境复验，再用 2.0.2 正式 JAR 在默认资源、含 More Culling 和 Unique Dark 的兼容组合中分别验收。已确认兼容组的 `paintingCulling = true`。测试保留 Iris 和 EntityCulling。
+- 在主菜单和世界内，按住实体列表滑块跨帧拖过所有条目，再反向拖到画作并停留到画面绘制完成。截图可见画作正面及相邻实体。松手后勾选集合保持一致。搜索 `minecraft:painting` 后点击切换并再次点击恢复。
+- 名单只读取当前图集中的示例画作正面。其余实体维持原有模型预览，世界中实体的绘制逻辑未改动。
+- 新增字符输入测试。分别向两种白名单逐字输入 `minecraft:painting` 和 `minecraft:crafting_table`，确认输入内容完整、查找命中、无错误限长提示。原有中文查找覆盖「马」和「箱」。
+
+## 其他界面回归
 
 - 启用 Unique Dark - Lite 2.10.1（SHA-1 为 `BC04F054ADE7D686B3436138FD2606D30A943054`）。检测到 20 个被清空的实体译名。主菜单和世界内的白名单均通过全表非空检查，抽查运输矿车的本地化名称，验证搜索「马」能找到马。
 - 实际向两种白名单发送按下、拖动、释放和轨道点击事件，覆盖从顶部到底部、越界、从底部拖回顶部、松手后移动和选项不被误改。
@@ -30,7 +38,7 @@
 | 类型列表 | 检查主菜单和世界内的方块图标。两种环境均逐页滚动实体列表，抽查玩家、牛、羊、村民、运输矿车、苦力怕、末影龙、标记和僵尸。 |
 | 资源重载 | 从默认资源切换到本机 BetterVanillaBuildingRemakeBeta5 再恢复默认。检查替换前、中、后截图、世界内工作台、勾选项和近端模型透明度 17%。按通道差大于 2 区分纹理变化与背景舍入误差。 |
 | 最小运行 | 独立启动仅安装正式 JAR 和外部 MaLiLib，不含测试辅助模组。检查加载版本、GUI 纹理图集、进程保持运行及正常退出。 |
-| 兼容运行 | Fabric API 0.170.0、Mod Menu 21.0.3、Controlling 26.3.4、Searchables 1.0.3、Tweakeroo 0.30.3、MiniHUD 0.41.4、Item Scroller 0.33.2、Litematica 0.29.3、Sodium 0.9.4、Iris 1.12.3、EntityCulling 1.12.3 与 Fast Chest 1.10 同时加载，重复世界和配置检查。 |
+| 兼容运行 | Fabric API 0.170.0、Mod Menu 21.0.3、Controlling 26.3.4、Searchables 1.0.3、Tweakeroo 0.30.3、MiniHUD 0.41.4、Item Scroller 0.33.2、Litematica 0.29.3、Sodium 0.9.4、Iris 1.12.3、More Culling 1.9.2、Cloth Config 26.3.172、EntityCulling 1.12.3 与 Fast Chest 1.10 同时加载，重复世界和配置检查。 |
 
 ## 范围与限制
 
