@@ -33,10 +33,7 @@
   "veilreach.name.unavailable": "No model or data",
   "veilreach.name.preview": "Live preview",
   "veilreach.name.simulate": "Distance %s blocks",
-  "veilreach.name.normal": "Unlocked",
-  "veilreach.name.attackOnly": "Attack only",
-  "veilreach.name.useOnly": "Use only",
-  "veilreach.name.both": "Both ready",
+  "veilreach.name.hover": "Hover to preview lock",
   "veilreach.name.zero": "Off at distance 0",
   "veilreach.draft_failed": "Could not save. Your previous settings are still active."
 }

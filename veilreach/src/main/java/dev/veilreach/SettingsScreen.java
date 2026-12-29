@@ -98,7 +98,7 @@ public final class SettingsScreen extends GuiConfigsBase {
         button("done",width-8-bw,bottom,bw,this::accept);
     }
     @Override public boolean onMouseClicked(net.minecraft.client.input.MouseButtonEvent click,boolean twice) {
-        // MaLiLib dispatches buttons before widgets. The compact preview button sits under the open menu.
+        // MaLiLib dispatches buttons before widgets. The compact preview sits under the open menu.
         if (modSwitchWidget!=null && modSwitchWidget.isMouseOver((int)click.x(),(int)click.y()))
             return modSwitchWidget.onMouseClicked(click,twice);
         return super.onMouseClicked(click,twice);
@@ -120,7 +120,8 @@ public final class SettingsScreen extends GuiConfigsBase {
     }
     @Override protected void drawScreenBackground(fi.dy.masa.malilib.render.GuiContext ctx,int mx,int my) {
         super.drawScreenBackground(ctx,mx,my);
-        preview.paint(ctx.getGuiGraphics());
+        boolean covered = modSwitchWidget != null && modSwitchWidget.isMouseOver(mx,my);
+        preview.paint(ctx.getGuiGraphics(),mx,my,!covered);
     }
     void dialog(boolean entities) {
         getListWidget().applyPendingModifications();

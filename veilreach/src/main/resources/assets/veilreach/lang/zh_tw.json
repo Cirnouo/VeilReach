@@ -33,10 +33,7 @@
   "veilreach.name.unavailable": "無模型或缺少資料",
   "veilreach.name.preview": "即時預覽",
   "veilreach.name.simulate": "模擬距離 %s 格",
-  "veilreach.name.normal": "未鎖定",
-  "veilreach.name.attackOnly": "僅攻擊",
-  "veilreach.name.useOnly": "僅互動",
-  "veilreach.name.both": "雙鍵就緒",
+  "veilreach.name.hover": "將游標停在模型上預覽鎖定",
   "veilreach.name.zero": "距離為 0，透視關閉",
   "veilreach.draft_failed": "無法儲存設定，原設定仍然有效"
 }
