@@ -1,0 +1,1 @@
+{"required":true,"package":"check.mix","compatibilityLevel":"JAVA_25","client":["SilentWindow","Game","Mouse"],"injectors":{"defaultRequire":1}}

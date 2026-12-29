@@ -1,0 +1,1 @@
+{"id":"vr_render_check","version":"1.0.0","schemaVersion":1,"environment":"client","mixins":["vrcheck.mixins.json"],"depends":{"veilreach":"*"}}

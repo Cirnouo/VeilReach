@@ -1,0 +1,139 @@
+package check;
+import java.util.*;
+import net.minecraft.client.*;
+import net.minecraft.core.*;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.client.player.RemotePlayer;
+public class Scene {
+    static int state=0, calls=0;
+    static long start=System.nanoTime(), next=0;
+    static volatile int pics;
+    static int row=0;
+    static void snap(Minecraft mc,String file) {
+        Screenshot.grab(mc.gameDirectory,file+".png",mc.gameRenderer.mainRenderTarget(),1,
+           c->{System.out.println("SAVED "+file+" "+c.getString());pics++;});
+    }
+    private static void assertContainer(Minecraft mc) {
+        if (!(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen))
+            throw new AssertionError("Failed to open container: "+mc.gui.screen());
+    }
+    public static void step(Minecraft mc) {
+        long ms=(System.nanoTime()-start)/1000000;
+        if(ms>120000) throw new AssertionError("Timed out at stage "+state);
+        if (ms<next) return;
+        if (++calls%80==0) System.out.println("CHECK stage "+state+" screen "+mc.gui.screen()+" player "+(mc.player!=null));
+        if(state==0 && mc.isGameLoadFinished() && mc.gui.overlay()==null) {
+            state=1;
+            System.out.println("CHECK create");
+            var settings=new LevelSettings("Overlay QA",GameType.CREATIVE,new LevelSettings.DifficultySettings(Difficulty.PEACEFUL,false,false),true,WorldDataConfiguration.DEFAULT);
+            mc.createWorldOpenFlows().createFreshLevel("scene-"+System.currentTimeMillis(),settings,new WorldOptions(101L,false,false), WorldPresets::createTestWorldDimensions,mc.gui.screen());
+            return;
+        }
+        var server=mc.getSingleplayerServer();
+        if (state==1 && server!=null && mc.player!=null && mc.gui.screen()==null && mc.player.tickCount>6) {
+            state=2;
+            System.out.println("CHECK building");
+            next=ms+5350;
+            server.execute(()->{
+                var p=server.getPlayerList().getPlayers().getFirst();
+                var level=p.level();
+                for(int x=-5;x<=5;x++)for(int z=-2;z<6;z++)level.setBlockAndUpdate(new BlockPos(x,99,z),Blocks.SMOOTH_STONE.defaultBlockState());
+                for(int x=-4;x<=4;x++)for(int y=100;y<=104;y++)level.setBlockAndUpdate(new BlockPos(x,y,2),Blocks.STONE_BRICKS.defaultBlockState());
+                Block[] gallery={Blocks.CRAFTING_TABLE,Blocks.FURNACE,Blocks.CHEST,Blocks.DYED_SHULKER_BOX.red(),Blocks.BARREL,Blocks.ANVIL,Blocks.ENDER_CHEST,Blocks.ENCHANTING_TABLE,Blocks.SMOKER,Blocks.BLAST_FURNACE};
+                for(int i=0;i<gallery.length;i++)level.setBlockAndUpdate(new BlockPos(i%5-2,101-i/5,3),gallery[i].defaultBlockState());
+                level.setBlockAndUpdate(new BlockPos(0,102,3),Blocks.LEVER.defaultBlockState());
+                p.teleportTo(level,0.5,100,0.5,Set.of(),0f,0f,false);
+                System.out.println("CHECK positioned");
+            });
+            return;
+        }
+        if(state>=2 && state<5 && (mc.player==null || mc.gui.screen()!=null))return;
+        if(state==2){
+            System.out.println("CHECK pixel view "+mc.player.getEyePosition()+" "+mc.hitResult);
+            snap(mc,"gallery");
+            state=20;
+            next=ms+450;
+            return;
+        }
+        if(state==20 && pics>=1) {
+            server.execute(()-> {var p=server.getPlayerList().getPlayers().getFirst();p.teleportTo(p.level(),0.5,100,-1.35,Set.of(),0f,0f,false);});
+            state=21;next=ms+1200;return;
+        }
+        if(state==21) {snap(mc,"far"); state=22;next=ms+450;return;}
+        if(state==22 && pics>=2) {
+            server.execute(()-> {var p=server.getPlayerList().getPlayers().getFirst();p.teleportTo(p.level(),0.5,100,1.55,Set.of(),0f,0f,false);});
+            state=23;next=ms+1250;return;
+        }
+        if(state==23) {snap(mc,"near");state=3;next=ms+450;return;}
+        if(state==3 && pics>=3){
+            KeyMapping.click(dev.veilreach.VeilReach.TOGGLE.getDefaultKey());
+            state=4;next=ms+500;
+            return;
+        }
+        if(state==4) {
+            snap(mc,"wall");
+            state=5;next=ms+450;
+            return;
+        }
+        if(state==5 && pics>=4) {
+            KeyMapping.click(dev.veilreach.VeilReach.TOGGLE.getDefaultKey());
+            state=6; next=ms+1080;
+            return;
+        }
+        if(state==6) {
+            KeyMapping.click(mc.options.keyUse.getDefaultKey());
+            state=7; next=ms+750;
+            return;
+        }
+        if(state==7){
+            System.out.println("CHECK result screen "+mc.gui.screen());
+            assertContainer(mc);
+            mc.player.closeContainer();
+            server.execute(()->{
+                var p=server.getPlayerList().getPlayers().getFirst();
+                var level=p.level();
+                for(int x=-2;x<=2;x++)for(int y=100;y<=102;y++)level.setBlockAndUpdate(new BlockPos(x,y,3),Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(new BlockPos(0,100,3),Blocks.STONE.defaultBlockState());
+                var cart=EntityTypes.CHEST_MINECART.create(level,EntitySpawnReason.COMMAND);
+                cart.snapTo(0.5,101.0,3.52,90,0);
+                level.addFreshEntity(cart);
+                var cow=EntityTypes.COW.create(level,EntitySpawnReason.COMMAND);
+                cow.setNoAi(true); cow.snapTo(2.0,100,3.6,165f,0f); level.addFreshEntity(cow);
+                var item=new ItemEntity(level,1.36,101.92,3.42,new ItemStack(Items.DIAMOND),0,0,0);
+                item.setNoGravity(true);level.addFreshEntity(item);
+                var sand=net.minecraft.world.entity.item.FallingBlockEntity.fall(level,new BlockPos(-2,102,3),Blocks.RED_SAND.defaultBlockState());
+                sand.setNoGravity(true);
+                p.teleportTo(level,0.5,100,0.25,Set.of(),0f,0f,false);
+            });
+            state=8;next=ms+1550;return;
+        }
+        if(state==8) {
+            var proxy=new RemotePlayer(mc.level,new com.mojang.authlib.GameProfile(UUID.fromString("00000000-0000-0000-0000-000000000123"),"Preview"));
+            proxy.setId(2147483001);proxy.snapTo(-0.92,100,3.5,180f,0f);
+            mc.level.addEntity(proxy);
+            state=9;next=ms+1550;return;
+        }
+        if(state==9) {
+            System.out.println("CHECK actor view "+mc.player.getEyePosition()+" "+mc.hitResult+" entities "+mc.level.getEntityCount());
+            snap(mc,"entities");state=10;next=ms+650;return;
+        }
+        if(state==10 && pics>=5) {
+            KeyMapping.click(mc.options.keyUse.getDefaultKey());
+            state=11;next=ms+1050;return;
+        }
+        if(state==11) {
+            System.out.println("CHECK entity screen "+mc.gui.screen());
+            assertContainer(mc);
+            System.out.println("VEILREACH GRAPHICS PASS");
+            state=12;mc.stop();
+        }
+    }
+}
