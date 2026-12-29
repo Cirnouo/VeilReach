@@ -1,0 +1,10 @@
+/veilreach/build/
+/.runs/
+/.local/
+*.class
+*.jar
+.idea/
+.vscode/
+*.log
+*.jfr
+*.hprof

@@ -1,21 +1,25 @@
 param(
-    [Parameter(Mandatory=$true)][string]$MinecraftJar,
-    [Parameter(Mandatory=$true)][string]$LibraryDirectory,
-    [string]$Jdk = $env:JAVA_HOME
+    [string]$Dependencies = $env:VR_DEPS,
+    [string]$MinecraftJar = "$Dependencies/mc.jar",
+    [string]$LibraryDirectory = "$Dependencies/libs",
+    [string]$Jdk = $env:JAVA_HOME,
+    [string[]]$CompileOnly = @()
 )
 $ErrorActionPreference = 'Stop'
 $MinecraftJar = (Resolve-Path -LiteralPath $MinecraftJar).Path
 $LibraryDirectory = (Resolve-Path -LiteralPath $LibraryDirectory).Path
-$javac = Join-Path $Jdk 'bin/javac.exe'
-$jar = Join-Path $Jdk 'bin/jar.exe'
-$build = Join-Path $PSScriptRoot 'build'
-$classes = Join-Path $build ('classes-' + [guid]::NewGuid().ToString('N'))
+$classes = Join-Path $PSScriptRoot ('build/classes-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $classes -Force | Out-Null
-$sources = Get-ChildItem (Join-Path $PSScriptRoot 'src/main/java') -Recurse -Filter '*.java'
-& $javac --release 25 -proc:none -encoding UTF-8 -classpath "$MinecraftJar;$LibraryDirectory\*" -d $classes $sources.FullName
-if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
-$archive = Join-Path $build 'VeilReach-1.1.0+mc26.3-fabric.jar'
-& $jar --create --file $archive -C $classes . -C (Join-Path $PSScriptRoot 'src/main/resources') .
-if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
-Get-FileHash -Algorithm SHA256 -LiteralPath $archive | Format-List
-
+$sources = Get-ChildItem "$PSScriptRoot/src/main/java" -Recurse -Filter '*.java'
+$resources = "$PSScriptRoot/src/main/resources"
+$meta = Get-Content -Raw -LiteralPath "$resources/fabric.mod.json" | ConvertFrom-Json
+$version = $meta.version.Split('+')[0]
+$cp = (@($MinecraftJar,"$LibraryDirectory/*") + $CompileOnly) -join ';'
+& "$Jdk/bin/javac.exe" --release 25 -proc:none -encoding UTF-8 -classpath $cp -d $classes $sources.FullName
+if ($LASTEXITCODE) { throw 'Compilation failed' }
+$archive = "$PSScriptRoot/build/VeilReach-$version+mc26.3-fabric.jar"
+& "$Jdk/bin/jar.exe" --create --date=2026-01-01T00:00:00Z --file $archive -C $classes . -C $resources .
+if ($LASTEXITCODE) { throw 'Packaging failed' }
+$artifact = Get-Item -LiteralPath $archive
+Write-Host "SHA256 $((Get-FileHash -LiteralPath $archive).Hash) $($artifact.Name)"
+$artifact.FullName
