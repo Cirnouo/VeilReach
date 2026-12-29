@@ -28,9 +28,14 @@ final class ClientChecks {
     static final ObjenesisStd factory = new ObjenesisStd();
     static class Client extends Minecraft {
         Client() { super(null); }
-        @Override public boolean isWindowActive() { return true; }
+        boolean inactive;
+        @Override public boolean isWindowActive() { return !inactive; }
         @Override public Entity getCameraEntity() { return player; }
         @Override public DeltaTracker getDeltaTracker() { return DeltaTracker.ONE; }
+    }
+    static class Mouse extends MouseHandler {
+        Mouse() { super(null); }
+        @Override public boolean isMouseGrabbed() { return true; }
     }
     static class Interface extends Gui {
         Interface() { super(null,null,null); }
@@ -45,7 +50,9 @@ final class ClientChecks {
         @Override public boolean isUsingItem() { return false; }
         @Override public boolean isHandsBusy() { return false; }
         @Override public boolean isDescending() { return false; }
+        boolean restricted;
         @Override public ItemStack getMainHandItem() { return ItemStack.EMPTY; }
+        @Override public boolean blockActionRestricted(net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.level.GameType type) {return restricted;}
         @Override public ItemStack getItemInHand(InteractionHand h) { return ItemStack.EMPTY; }
         Component lastNotice;
         int notices;
@@ -100,8 +107,24 @@ final class ClientChecks {
         Mode() { super(null,null); }
         @Override public boolean isSpectator() {return false;}
         @Override public void attack(net.minecraft.world.entity.player.Player p, Entity e) { attacks.add(e); }
-        @Override public void stopDestroyBlock() {}
-        @Override public boolean isDestroying() { return false; }
+        boolean destroying, instant, reject;
+        int stops;
+        List<BlockPos> breaks;
+        @Override public boolean startDestroyBlock(BlockPos pos, net.minecraft.core.Direction face) {
+            breaks.add(pos);
+            if (reject) return false;
+            if (instant) { blocks.put(pos,Blocks.WATER.defaultBlockState()); return true; }
+            try { set(this, MultiPlayerGameMode.class, "destroyBlockPos", pos); }
+            catch (Exception ex) { throw new AssertionError(ex); }
+            destroying=true;
+            return true;
+        }
+        @Override public boolean continueDestroyBlock(BlockPos pos, net.minecraft.core.Direction face) {
+            breaks.add(pos);
+            return true;
+        }
+        @Override public void stopDestroyBlock() { if (destroying) stops++; destroying=false; }
+        @Override public boolean isDestroying() { return destroying; }
         @Override public InteractionResult interact(net.minecraft.world.entity.player.Player p, Entity e, EntityHitResult hit, InteractionHand h) {
             entityClicks.add(e);
             return InteractionResult.CONSUME;
@@ -145,7 +168,9 @@ final class ClientChecks {
     ClientChecks() throws Exception {
         mc.level = factory.newInstance(World.class);
         mc.gameMode = factory.newInstance(Mode.class);
+        ((Mode)mc.gameMode).breaks=new ArrayList<>();
         mc.player = user;
+        set(mc,Minecraft.class,"mouseHandler",factory.newInstance(Mouse.class));
         user.range = 4.5;
         user.er = 3;
         user.max = 3;
@@ -206,6 +231,104 @@ final class ClientChecks {
         KeyMapping.click(VeilReach.TOGGLE.getDefaultKey());
         keys.invoke(mc);
     }
+    void pressAttack() throws Exception {
+        options.keyAttack.setDown(true);
+        KeyMapping.click(options.keyAttack.getDefaultKey());
+        keys.invoke(mc);
+    }
+    void releaseAttack() throws Exception {
+        options.keyAttack.setDown(false);
+        keys.invoke(mc);
+    }
+    void miningChecks() throws Exception {
+        var mode=(Mode)mc.gameMode;
+        actors.clear();
+        blocks.clear();
+        blocks.put(wall,Blocks.STONE.defaultBlockState());
+        blocks.put(front,Blocks.CRAFTING_TABLE.defaultBlockState());
+        blocks.put(back,Blocks.BARREL.defaultBlockState());
+        releaseAttack();
+        VeilReach.apply(Settings.DEFAULT);
+        frame();
+        check(VeilReach.readyButtons()==0,"waiting for dwell shows no block cue");
+        pressAttack();
+        check(mode.breaks.equals(List.of(wall,wall)),"early mining stays vanilla");
+        releaseAttack();
+        mode.breaks.clear();
+        var p=Settings.DEFAULT.edit();
+        p.dwellMs=0;
+        VeilReach.apply(new Settings(p));
+        user.restricted=true;
+        frame();
+        check(VeilReach.readyButtons()==Cue.USE,"restricted blocks only show interaction");
+        user.restricted=false;
+        frame();
+        check(VeilReach.readyButtons()==3,"zero delay block immediately ready");
+        var previous=mc.hitResult;
+        pressAttack();
+        check(mc.hitResult==previous && mode.destroying && mode.breaks.equals(List.of(front,front)),
+            "real start and first continuation target the locked block, restore the vanilla hit");
+        frame();
+        check(VeilReach.readyButtons()==Cue.ATTACK,"in-progress block indicates mining");
+        pressAttack();
+        keys.invoke(mc);
+        check(mode.breaks.equals(List.of(front,front,front,front)),"duplicate presses never restart or hit wall");
+        int stopped=mode.stops;
+        releaseAttack();
+        check(mode.stops==stopped+1 && !mode.destroying && !VeilReach.holdingAttack(),"release aborts once");
+        for(String reason:List.of("reach","wall","replacement","entity","window","toggle","finish")) {
+            mode.breaks.clear();
+            frame();
+            pressAttack();
+            check(mode.destroying,"mining started before "+reason);
+            switch(reason) {
+                case "reach" -> user.range=1.05;
+                case "wall" -> blocks.remove(wall);
+                case "replacement" -> blocks.put(front,Blocks.FURNACE.defaultBlockState());
+                case "entity" -> actor(1.8);
+                case "window" -> mc.inactive=true;
+                case "toggle" -> VeilReach.apply(Settings.DEFAULT.toggle());
+                case "finish" -> { blocks.remove(front); mode.destroying=false; }
+            }
+            pick();
+            stopped=mode.stops;
+            VeilReach.checkMining(mc);
+            keys.invoke(mc);
+            keys.invoke(mc);
+            check(!mode.destroying && mode.stops==stopped+(reason.equals("finish")?0:1),"correct stop on "+reason);
+            check(mode.breaks.equals(List.of(front,front)) && VeilReach.holdingAttack(),"no retarget on "+reason);
+            user.range=4.5;
+            mc.inactive=false;
+            actors.clear();
+            blocks.put(wall,Blocks.STONE.defaultBlockState());
+            blocks.put(front,Blocks.CRAFTING_TABLE.defaultBlockState());
+            VeilReach.apply(new Settings(p));
+            frame();
+            keys.invoke(mc);
+            check(mode.breaks.size()==2,"holding cannot restart after "+reason);
+            releaseAttack();
+        }
+        for(boolean instant:List.of(false,true)) {
+            mode.breaks.clear();
+            mode.instant=instant;
+            mode.reject=!instant;
+            frame();
+            pressAttack();
+            frame();
+            keys.invoke(mc);
+            check(!mode.destroying && mode.breaks.equals(List.of(front)),"rejected or instant break cannot chain");
+            releaseAttack();
+        }
+        mode.instant=mode.reject=false;
+        blocks.put(front,Blocks.CRAFTING_TABLE.defaultBlockState());
+        mode.breaks.clear();
+        frame();
+        KeyMapping.click(options.keyAttack.getDefaultKey());
+        keys.invoke(mc);
+        check(!mode.destroying && mode.breaks.equals(List.of(front)),"same-tick release cannot keep mining");
+        releaseAttack();
+        System.out.println("BLOCK MINING PASS");
+    }
     void run() throws Exception {
         check(VeilReach.TOGGLE.saveString().equals("key.keyboard.z"),"current key Z");
         check(VeilReach.TOGGLE.isDefault(),"Z is default");
@@ -219,6 +342,7 @@ final class ClientChecks {
         blocks.put(front,Blocks.CRAFTING_TABLE.defaultBlockState());
         check(frame().isEmpty(),"direct targets not marked");
         check(preview.isEmpty(),"direct targets have no texture overlay");
+        check(VeilReach.readyButtons()==0,"direct block has no cue");
         click(false);
         check(clicks.equals(List.of(front)),"direct use unchanged");
         blocks.put(wall,Blocks.STONE.defaultBlockState());
@@ -243,17 +367,20 @@ final class ClientChecks {
         frame();
         KeyMapping.click(options.keyUse.getDefaultKey());
         Thread.sleep(365);
-        check(frame().stream().noneMatch(l -> l.color()==0xffffbc18),"a queued early tap must never arm on the next frame");
+        frame();
+        check(VeilReach.readyButtons()==Cue.ATTACK,"queued early use cannot arm its button even if mining is ready");
         keys.invoke(mc);
         check(clicks.equals(List.of(wall)),"quick tap stays vanilla");
+        VeilReach.apply(Settings.DEFAULT);
         clicks.clear();
         arm();
-        check(VeilReach.readyButtons()==0,"a locked block has no entity mouse cue");
+        check(VeilReach.readyButtons()==(Cue.ATTACK|Cue.USE),"locked block shows both mouse buttons");
         KeyMapping.click(options.keyUse.getDefaultKey());
         options.keyUse.setDown(true);
         check(frame().stream().anyMatch(l -> l.color()==0xffffbc18),"preserve gold between button-down and client tick");
         keys.invoke(mc);
         check(clicks.equals(List.of(front)),"fresh gold use reaches first target only");
+        check(VeilReach.readyButtons()==0,"block use consumes shared mining eligibility");
         for (int i=0; i<6; i++) {
             set(mc,Minecraft.class,"rightClickDelay",0);
             keys.invoke(mc);
@@ -394,6 +521,7 @@ final class ClientChecks {
         frame();
         check(VeilReach.readyButtons()==3 && VeilReach.use(mc,true) && VeilReach.readyButtons()==1,"independent use leaves attack");
         check(VeilReach.attack(mc)!=null && VeilReach.readyButtons()==0 && !VeilReach.use(mc,true),"independent attack clears last half");
+        miningChecks();
         var crowded=Settings.DEFAULT.edit();
         crowded.visionDistance=16;
         crowded.blocks=Set.of("minecraft:stone");

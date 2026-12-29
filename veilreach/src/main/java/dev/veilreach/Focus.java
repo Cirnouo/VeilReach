@@ -32,6 +32,12 @@ final class Focus {
         return 0;
     }
 
+    boolean retain(Object candidate, Object type, long now) {
+        if (matches(candidate, type, now)) return true;
+        clear();
+        return false;
+    }
+
     boolean consume(Object candidate, Object type, long now) {
         boolean ok = armed && matches(candidate, type, now);
         clear();

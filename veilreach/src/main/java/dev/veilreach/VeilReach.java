@@ -72,6 +72,7 @@ public final class VeilReach {
     private static final List<BlockPos> nearby = new ArrayList<>();
     private static int scannedTick = Integer.MIN_VALUE;
     private static boolean consumedPress, consumedAttack;
+    private static Mining mining;
     private static java.lang.ref.WeakReference<ClientLevel> lastWorld = new java.lang.ref.WeakReference<>(null);
 
     private VeilReach() {}
@@ -107,6 +108,7 @@ public final class VeilReach {
     }
 
     public static void input(Minecraft mc) {
+        checkMining(mc);
         if (mc.player == null) { reset(); return; }
         if (!mc.options.keyAttack.isDown()) consumedAttack = false;
         if (!mc.options.keyUse.isDown()) consumedPress = false;
@@ -140,7 +142,8 @@ public final class VeilReach {
     }
 
     private record Weapon(int id, Object item, Object range) {}
-    private record Aim(Object key, Object kind, HitResult result, boolean use, Weapon attack) {}
+    private record Tool(Object block, Object item) {}
+    private record Aim(Object key, Object kind, HitResult result, boolean use, Object attack) {}
     private record Candidate(Entity entity, AABB box, AABB pickBox) {}
     private record Scene(List<Candidate> all, List<Candidate> blockers) {}
 
@@ -200,7 +203,10 @@ public final class VeilReach {
         if (block == null || !block.behindWall() || !mc.level.getWorldBorder().isWithinBounds(block.pos())
             || eye.distanceToSqr(block.result().getLocation()) > reach * reach
             || !mc.player.isWithinBlockInteractionRange(block.pos(), 0.0)) return null;
-        return new Aim(block.pos(), block.block(), block.result(), true, null);
+        var held = mc.player.getMainHandItem();
+        Tool tool = Mining.permitted(mc, block.pos()) && !mc.player.cannotAttackWithItem(held, 0)
+            ? new Tool(block.block(), held.getItem()) : null;
+        return new Aim(block.pos(), block.block(), block.result(), true, tool);
     }
 
     private static void scan(ClientLevel world, LocalPlayer player, Vec3 eye, double reach) {
@@ -296,6 +302,15 @@ public final class VeilReach {
     }
 
     private static float progress(Minecraft mc, Aim aim) {
+        if (mining != null) {
+            // Keep the active block visible, but don't arm another click during a break.
+            clearFocus();
+            if (mining.pos().equals(aim.key()) && mining.valid(mc) && aim.attack() != null) {
+                ready = Cue.ATTACK;
+                return 1;
+            }
+            return 0;
+        }
         if (mc.player.isHandsBusy() || mc.player.isUsingItem() || mc.gameMode.isDestroying()) {
             clearFocus();
             return 0;
@@ -303,8 +318,7 @@ public final class VeilReach {
         long now = Util.getMillis();
         float use = step(focus, mc.options.keyUse, aim.key(), aim.use() ? aim.kind() : null, now);
         float attack = step(attackFocus, mc.options.keyAttack, aim.key(), aim.attack(), now);
-        ready = aim.result() instanceof EntityHitResult
-            ? (attack == 1 ? Cue.ATTACK : 0) | (use == 1 ? Cue.USE : 0) : 0;
+        ready = (attack == 1 ? Cue.ATTACK : 0) | (use == 1 ? Cue.USE : 0);
         return Math.max(attack, use);
     }
 
@@ -329,28 +343,71 @@ public final class VeilReach {
             clearFocus();
             return null;
         }
-        // A click cannot arm a target. Recast at the current tick to catch a changed
-        // wall, a front container, a turn, a moved player or a change of reach.
-        Vec3 eye = player.getEyePosition();
-        double reach = player.blockInteractionRange(), er = player.entityInteractionRange();
-        if (vanillaWins(mc) || !Double.isFinite(reach) || !Double.isFinite(er)) { clearFocus(); return null; }
-        Aim hit = aimed(mc, CollisionContext.of(player), eye, 1, reach, er, entities(mc, eye, 1, prefs.values().visionDistance).blockers());
+        Aim hit = currentAim(mc);
         if (hit == null) { clearFocus(); return null; }
-        Object kind = attack ? hit.attack() : hit.use() ? hit.kind() : null;
-        if (kind == null || !(attack ? attackFocus : focus).consume(hit.key(),kind,Util.getMillis())) return null;
+        long now = Util.getMillis();
+        // A changed target invalidates both timers, even if only one key was pressed.
+        Object useKind = hit.use() ? hit.kind() : null;
+        if (!focus.retain(hit.key(), useKind, now)) ready &= ~Cue.USE;
+        if (!attackFocus.retain(hit.key(), hit.attack(), now)) ready &= ~Cue.ATTACK;
+        Object kind = attack ? hit.attack() : useKind;
+        if (kind == null || !(attack ? attackFocus : focus).consume(hit.key(),kind,now)) return null;
         consumed(attack ? Cue.ATTACK : Cue.USE);
         return hit;
     }
 
-    public static EntityHitResult attack(Minecraft mc) {
+    // Always recast at the current tick. Never trust the last rendered hit on its own.
+    private static Aim currentAim(Minecraft mc) {
+        var player = mc.player;
+        Vec3 eye = player.getEyePosition();
+        double reach = player.blockInteractionRange(), er = player.entityInteractionRange();
+        if (vanillaWins(mc) || !Double.isFinite(reach) || !Double.isFinite(er)) return null;
+        return aimed(mc, CollisionContext.of(player), eye, 1, reach, er,
+            entities(mc, eye, 1, prefs.values().visionDistance).blockers());
+    }
+
+    public static HitResult attack(Minecraft mc) {
         if (consumedAttack || !active(mc) || lastWorld.get() != mc.level) return null;
         Aim target = claim(mc,true);
         if (target == null) return null;
         consumedAttack = true;
-        return (EntityHitResult)target.result();
+        if (target.result() instanceof BlockHitResult block) mining = new Mining(mc, block.getBlockPos());
+        return target.result();
     }
 
     public static boolean holdingAttack() { return consumedAttack; }
+
+    public static void stopMining(Minecraft mc) {
+        var previous = mining;
+        if (previous == null) return;
+        mining = null;
+        clearFocus();
+        if (previous.owns(mc)) previous.mode().stopDestroyBlock();
+        // Keep consumedAttack set until release, even if the block vanished.
+    }
+
+    // Tick also runs when a screen or overlay suppresses handleKeybinds.
+    public static void checkMining(Minecraft mc) {
+        if (mining != null && (!active(mc) || !mc.options.keyAttack.isDown() || !mining.valid(mc)))
+            stopMining(mc);
+    }
+
+    public static boolean mining(Minecraft mc) {
+        if (mining == null) return false;
+        if (mining.valid(mc)) return true;
+        stopMining(mc);
+        return false;
+    }
+
+    public static BlockHitResult continueMining(Minecraft mc) {
+        checkMining(mc);
+        if (mining == null) return null;
+        Aim hit = currentAim(mc);
+        if (hit != null && hit.attack() != null && hit.result() instanceof BlockHitResult block
+            && mining.pos().equals(block.getBlockPos())) return block;
+        stopMining(mc);
+        return null;
+    }
 
     /** Return true only if vanilla should skip this particular use invocation. */
     public static boolean use(Minecraft mc, boolean freshPress) {
