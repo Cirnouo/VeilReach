@@ -38,7 +38,12 @@ final class Samples {
                 if (mc.player!=null) avatar.skin=mc.player.getSkin();
                 state=avatar;
             } else if (mc.level!=null) {
-                Entity entity=cache.computeIfAbsent(type,t->Optional.ofNullable(t.create(mc.level,EntitySpawnReason.COMMAND))).orElse(null);
+                Entity entity=cache.computeIfAbsent(type,t->{
+                    Entity sample=t.create(mc.level,EntitySpawnReason.COMMAND);
+                    // Native equipment and cart rendering read an ID before any world insertion.
+                    if (sample!=null) sample.setId(-1000-net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getId(t));
+                    return Optional.ofNullable(sample);
+                }).orElse(null);
                 if (entity==null) return null;
                 var renderer=mc.getEntityRenderDispatcher().getRenderer(entity);
                 if (renderer==null) return null;
