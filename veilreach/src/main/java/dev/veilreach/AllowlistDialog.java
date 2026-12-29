@@ -22,6 +22,7 @@ final class AllowlistDialog extends GuiDialogBase {
     private final Map<Object,net.minecraft.world.item.ItemStack> icons=new IdentityHashMap<>();
     private Object iconModels;
     private final Samples samples=new Samples();
+    private net.minecraft.locale.Language language;
     String query="";
     int offset, top, count;
 
@@ -29,14 +30,25 @@ final class AllowlistDialog extends GuiDialogBase {
         this.owner=owner;
         setParent(owner);
         this.entities=entities;
-        if (entities) BuiltInRegistries.ENTITY_TYPE.forEach(type -> all.add(new Row(
-            BuiltInRegistries.ENTITY_TYPE.getKey(type).toString(),type.getDescription().getString(),type,Allowlist.defaultEntity(type))));
-        else BuiltInRegistries.BLOCK.forEach(block -> all.add(new Row(
-            BuiltInRegistries.BLOCK.getKey(block).toString(),block.getName().getString(),block,Allowlist.defaultBlock(block))));
-        all.sort(Comparator.comparing(Row::text,String.CASE_INSENSITIVE_ORDER).thenComparing(Row::id));
+        loadRows();
         var original=entities ? owner.draft.entities : owner.draft.blocks;
         if (original==null) defaults(); else selected.addAll(original);
         rows=all;
+    }
+    private void loadRows() {
+        language=net.minecraft.locale.Language.getInstance();
+        all.clear();
+        if (entities) BuiltInRegistries.ENTITY_TYPE.forEach(type -> {
+            var id=BuiltInRegistries.ENTITY_TYPE.getKey(type);
+            all.add(new Row(id.toString(),RegistryNames.label(id,type.getDescriptionId(),type.getDescription().getString()),
+                type,Allowlist.defaultEntity(type)));
+        });
+        else BuiltInRegistries.BLOCK.forEach(block -> {
+            var id=BuiltInRegistries.BLOCK.getKey(block);
+            all.add(new Row(id.toString(),RegistryNames.label(id,block.getDescriptionId(),block.getName().getString()),
+                block,Allowlist.defaultBlock(block)));
+        });
+        all.sort(Comparator.comparing(Row::text,String.CASE_INSENSITIVE_ORDER).thenComparing(Row::id));
     }
     private void defaults() {
         selected.clear();
@@ -73,7 +85,9 @@ final class AllowlistDialog extends GuiDialogBase {
     }
     void filter() {
         String input=search.getTextWrapper();
-        if (input.equals(query)) return;
+        boolean changed=language!=net.minecraft.locale.Language.getInstance();
+        if (changed) loadRows();
+        if (!changed && input.equals(query)) return;
         query=input;
         String lower=input.strip().toLowerCase(Locale.ROOT);
         rows=lower.isEmpty()?all:all.stream().filter(row->row.text.toLowerCase(Locale.ROOT).contains(lower)

@@ -76,6 +76,16 @@ public final class GuiTests {
             settings.dialog(true);
             dialog=(AllowlistDialog)mc.gui.screen();
         }
+        check(dialog.all.stream().noneMatch(r->r.text().isBlank()),"blank entity name");
+        var cart=dialog.all.stream().filter(r->r.id().equals("minecraft:chest_minecart")).findFirst().orElseThrow();
+        check(cart.text().contains("矿车"),"localized cart name: "+cart.text());
+        dialog.search.setValueWrapper("马");
+        dialog.filter();
+        check(dialog.rows.stream().anyMatch(r->r.id().equals("minecraft:horse")),"localized horse search");
+        dialog.search.setValueWrapper("");
+        dialog.filter();
+        long masked=dialog.all.stream().filter(r->((net.minecraft.world.entity.EntityType<?>)r.entry()).getDescription().getString().isBlank()).count();
+        System.out.println("NAME CHECK PASS masked="+masked+" restored="+cart.text());
         var samples=new Samples();
         for (var type:List.of(net.minecraft.world.entity.EntityTypes.CREEPER, net.minecraft.world.entity.EntityTypes.ZOMBIE,
             net.minecraft.world.entity.EntityTypes.COW, net.minecraft.world.entity.EntityTypes.SHEEP,
@@ -83,6 +93,12 @@ public final class GuiTests {
             check(samples.state(type)!=null,"native model "+type);
         var entries=List.of("player","cow","sheep","villager","chest_minecart","creeper","ender_dragon","marker","zombie");
         dialog.rows=entries.stream().map(s->dialog.all.stream().filter(r->r.id().equals("minecraft:"+s)).findFirst().orElseThrow()).toList();
+        dialog.offset=0;
+    }
+    public static void maskedNames() {
+        var ids=List.of("chest_minecart","dark_oak_chest_boat","donkey","hopper_minecart","horse",
+            "jungle_chest_boat","llama","mangrove_chest_boat","mule","nautilus","oak_chest_boat","pale_oak_chest_boat");
+        dialog.rows=ids.stream().map(id->dialog.all.stream().filter(r->r.id().equals("minecraft:"+id)).findFirst().orElseThrow()).toList();
         dialog.offset=0;
     }
     public static boolean scroll(int index) {

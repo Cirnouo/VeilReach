@@ -255,9 +255,14 @@ public class Scene {
         }
         if(state==14){
             snap(mc,"types");
+            dev.veilreach.GuiTests.maskedNames();
+            state=141;next=ms+510;return;
+        }
+        if (state==141) {
+            snap(mc,"localized");
             state=15;next=ms+670;return;
         }
-        if(state==15 && pics>=13){
+        if(state==15 && pics>=14){
             if (!dev.veilreach.GuiTests.scroll(row++)) {next=ms+75;return;}
             state=115;next=ms+100;return;
         }
