@@ -57,9 +57,15 @@ public class Scene {
         }
         if(state==101 && pics>0){
             if (!dev.veilreach.GuiTests.scroll(row++)) {next=ms+75;return;}
-            state=102;next=ms+100;return;
+            state=311;next=ms+400;return;
         }
-        if(state==102) {
+        if(state==311) {
+            snap(mc,"menu-painting");
+            state=102;next=ms+250;return;
+        }
+        if(state==102 && pics>=2) {
+            dev.veilreach.GuiTests.endScroll(mc);
+            pics=1;
             row=0;
             dev.veilreach.GuiTests.blocks(mc);
             state=103;next=ms+500;return;
@@ -289,9 +295,14 @@ public class Scene {
         }
         if(state==15 && pics>=14){
             if (!dev.veilreach.GuiTests.scroll(row++)) {next=ms+75;return;}
-            state=115;next=ms+100;return;
+            state=116;next=ms+400;return;
         }
-        if(state==115) {
+        if(state==116) {
+            snap(mc,"world-painting");
+            state=115;next=ms+250;return;
+        }
+        if(state==115 && pics>=15) {
+            dev.veilreach.GuiTests.endScroll(mc);
             dev.veilreach.GuiTests.finish(mc);
             System.out.println("VEILREACH GRAPHICS PASS");
             state=16;mc.stop();

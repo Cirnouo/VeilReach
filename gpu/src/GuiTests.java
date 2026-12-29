@@ -184,10 +184,38 @@ public final class GuiTests {
         dialog.rows=ids.stream().map(id->dialog.all.stream().filter(r->r.id().equals("minecraft:"+id)).findFirst().orElseThrow()).toList();
         dialog.offset=0;
     }
+    private static Set<String> beforeDrag;
+    private static double lastY;
+    private static int thumbX;
+    // Exercise actual dragging across successive rendered frames, then park on the painting.
     public static boolean scroll(int index) {
-        dialog.rows=dialog.all;
-        dialog.offset=Math.min(index*dialog.count,dialog.rows.size()-dialog.count);
-        return (index+1)*dialog.count>=dialog.rows.size();
+        if (index==0) {
+            dialog.rows=dialog.all;
+            dialog.offset=0;
+            beforeDrag=Set.copyOf(dialog.selected);
+            thumbX=dialog.width/2+Math.min(410,dialog.width-12)/2-6;
+            lastY=dialog.top+4;
+            dialog.mouseClicked(mouse(thumbX,lastY),false);
+            return false;
+        }
+        int count=dialog.count, span=count*AllowlistDialog.ROW, max=dialog.rows.size()-count;
+        int thumb=Math.max(14,span*count/dialog.rows.size());
+        var painting=dialog.rows.stream().filter(r->r.id().equals("minecraft:painting")).findFirst().orElseThrow();
+        int center=Math.clamp(dialog.rows.indexOf(painting)-count/2,0,max);
+        int pages=Math.ceilDiv(max,count);
+        int target=index<=pages?Math.min(max,index*count):Math.max(center,max-(index-pages)*count);
+        double y=dialog.top+4+(double)target*(span-thumb)/max;
+        dialog.mouseDragged(mouse(thumbX,y),0,y-lastY);
+        lastY=y;
+        check(dialog.offset==target,"visible page tracks the thumb");
+        return index>pages && target==center;
+    }
+    public static void endScroll(Minecraft mc) {
+        check(dialog.rows.subList(dialog.offset,dialog.offset+dialog.count).stream()
+            .anyMatch(r->r.id().equals("minecraft:painting")),"painting on screen while held");
+        dialog.mouseReleased(mouse(thumbX,lastY));
+        check(beforeDrag.equals(dialog.selected),"painting drag leaves selection unchanged");
+        System.out.println("PAINTING DRAG PASS "+(mc.level==null?"menu":"world"));
     }
     public static void closeSamples(Minecraft mc) {
         mc.gui.setScreen(settings.getParent());
