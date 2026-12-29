@@ -7,11 +7,35 @@ foreach ($event in 'SHARED PREVIEW PASS wide','SHARED PREVIEW PASS compact','PAI
 foreach ($name in 'menu-painting','world-painting','switcher','compact-switcher','menu-settings','localized','settings','blocks','types','menu-blocks','menu-types','compact','preview-1','preview-2','preview-3','preview-4','gallery','far','near','wall','entities') {
     if ((Get-Item -LiteralPath "$Run/screenshots/$name.png").Length -lt 1024) { throw "Missing or empty screenshot $name" }
 }
+# The test client is 1088x720 at scale 2. Sample the interior of each button
+# and both outlines to verify the rendered states, including use-only block locks.
+Add-Type -AssemblyName System.Drawing
+function Test-LockPixel([Drawing.Bitmap]$image,[int]$x,[int]$y) {
+    $color=$image.GetPixel($x,$y)
+    return ($color.R -ge 250 -and [Math]::Abs($color.G-188) -le 3 -and [Math]::Abs($color.B-24) -le 3)
+}
+foreach ($mask in 0..3) {
+    $shot=[Drawing.Bitmap]::new("$Run/screenshots/preview-$($mask+1).png")
+    try {
+        $attack=($mask -band 1) -ne 0
+        $use=($mask -band 2) -ne 0
+        if ((Test-LockPixel $shot 968 456) -ne $attack -or (Test-LockPixel $shot 980 456) -ne $use) {
+            throw "Mouse buttons do not match mask $mask"
+        }
+        if ((Test-LockPixel $shot 811 279) -ne $use -or (Test-LockPixel $shot 912 263) -ne ($mask -ne 0)) {
+            throw "Preview outlines do not match mask $mask"
+        }
+    } finally { $shot.Dispose() }
+}
+$hud=[Drawing.Bitmap]::new("$Run/screenshots/entities.png")
+try {
+    if (!(Test-LockPixel $hud 538 394) -or !(Test-LockPixel $hud 550 394)) { throw 'Both in-world mouse buttons should be lit' }
+} finally { $hud.Dispose() }
+Write-Host 'MOUSE ICON PASS all four previews and in-world HUD'
 if ($Log -match 'RELOAD PASS') {
     foreach ($name in 'preview-default','preview-pack','preview-restored','world-pack','world-restored') {
         if ((Get-Item -LiteralPath "$Run/screenshots/$name.png").Length -lt 1024) { throw "Missing or empty screenshot $name" }
     }
-    Add-Type -AssemblyName System.Drawing
     $base=[Drawing.Bitmap]::new("$Run/screenshots/preview-default.png")
     $packed=[Drawing.Bitmap]::new("$Run/screenshots/preview-pack.png")
     $after=[Drawing.Bitmap]::new("$Run/screenshots/preview-restored.png")

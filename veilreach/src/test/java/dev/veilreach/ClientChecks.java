@@ -248,6 +248,7 @@ final class ClientChecks {
         check(clicks.equals(List.of(wall)),"quick tap stays vanilla");
         clicks.clear();
         arm();
+        check(VeilReach.readyButtons()==0,"a locked block has no entity mouse cue");
         KeyMapping.click(options.keyUse.getDefaultKey());
         options.keyUse.setDown(true);
         check(frame().stream().anyMatch(l -> l.color()==0xffffbc18),"preserve gold between button-down and client tick");
