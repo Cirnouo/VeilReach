@@ -2,7 +2,7 @@
   "key.veilreach.toggle": "切换隔墙交互",
   "veilreach.join_on": "隔墙交互已开启 · 按 %s 切换",
   "veilreach.join_off": "隔墙交互已关闭 · 按 %s 开启",
-  "veilreach.on": "隔墙交互已开启 · 瞄准至轮廓变色后右键",
+  "veilreach.on": "隔墙交互已开启 · 轮廓变色后按对应操作键",
   "veilreach.off": "隔墙交互已关闭",
   "veilreach.save_failed": "隔墙交互已切换，但无法保存配置",
   "veilreach.attack_only": "仅攻击",
@@ -47,5 +47,6 @@
   "veilreach.name.attackOnly": "实体 · 仅攻击",
   "veilreach.name.useOnly": "实体 · 仅交互",
   "veilreach.name.both": "实体 · 双键就绪",
-  "veilreach.name.zero": "距离为 0，透视关闭"
+  "veilreach.name.zero": "距离为 0，透视关闭",
+  "veilreach.draft_failed": "无法保存设置，原设置仍然有效"
 }

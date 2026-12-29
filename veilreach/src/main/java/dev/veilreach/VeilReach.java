@@ -91,7 +91,7 @@ public final class VeilReach {
         String fallback = switch (key) {
             case "veilreach.join_on" -> zh ? "隔墙交互已开启 · 按 %s 切换" : "VeilReach on · Press %s to toggle";
             case "veilreach.join_off" -> zh ? "隔墙交互已关闭 · 按 %s 开启" : "VeilReach off · Press %s to enable";
-            case "veilreach.on" -> zh ? "隔墙交互已开启 · 瞄准至轮廓变色后右键" : "VeilReach on · Wait for the outline to change color";
+            case "veilreach.on" -> zh ? "隔墙交互已开启 · 轮廓变色后按对应操作键" : "VeilReach on · Wait for the outline to change color";
             case "veilreach.off" -> zh ? "隔墙交互已关闭" : "VeilReach off";
             default -> zh ? "隔墙交互已切换，但无法保存配置" : "VeilReach toggled, but could not save preferences";
         };

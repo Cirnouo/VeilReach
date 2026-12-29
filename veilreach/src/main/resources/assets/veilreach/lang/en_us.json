@@ -2,7 +2,7 @@
   "key.veilreach.toggle": "Toggle VeilReach",
   "veilreach.join_on": "VeilReach on · Press %s to toggle",
   "veilreach.join_off": "VeilReach off · Press %s to enable",
-  "veilreach.on": "VeilReach on · Aim until the outline changes color, then use",
+  "veilreach.on": "VeilReach on · Wait for the action cue",
   "veilreach.off": "VeilReach off",
   "veilreach.save_failed": "VeilReach toggled, but could not save preferences",
   "veilreach.attack_only": "Attack only",
@@ -47,5 +47,6 @@
   "veilreach.name.attackOnly": "Entity · Attack",
   "veilreach.name.useOnly": "Entity · Use",
   "veilreach.name.both": "Entity · Both",
-  "veilreach.name.zero": "Off at distance 0"
+  "veilreach.name.zero": "Off at distance 0",
+  "veilreach.draft_failed": "Could not save. Your previous settings are still active."
 }
