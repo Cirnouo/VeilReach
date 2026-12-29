@@ -218,7 +218,8 @@ public final class GuiTests {
         dialog.search.setValueWrapper("minecraft:painting");
         dialog.filter();
         check(dialog.offset==0 && dialog.rows.size()==1 && dialog.rows.getFirst().id().equals("minecraft:painting"),
-            "painting search");
+            "painting search query="+dialog.query+" offset="+dialog.offset+" size="+dialog.rows.size()+
+            " rows="+dialog.rows.stream().limit(5).map(AllowlistDialog.Row::id).toList());
         click(mc,dialog.width/2,dialog.top+10);
         check(dialog.selected.contains("minecraft:painting")!=beforeDrag.contains("minecraft:painting"),
             "toggle the filtered painting");

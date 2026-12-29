@@ -9,6 +9,7 @@ Changes are grouped according to Keep a Changelog.
 ### Fixed
 
 - Draw the painting row from the active painting atlas to prevent a crash when scrolling or searching the entity allowlist with More Culling enabled.
+- Preserve long search queries in both allowlists when MaLiLib limits other text fields to 12 characters.
 
 ## [2.0.1] - 2026-12-29
 
