@@ -63,6 +63,8 @@ final class ClientChecks {
         AABB box;
         UUID uid;
         boolean pickable;
+        net.minecraft.world.entity.EntityType<?> type = net.minecraft.world.entity.EntityTypes.MINECART;
+        @Override public net.minecraft.world.entity.EntityType<?> getType() { return type; }
         @Override public boolean isPickable() {return pickable;}
         @Override public float getPickRadius() {return 0;}
         @Override public BlockPos blockPosition() {return BlockPos.containing(box.getCenter());}
@@ -72,6 +74,7 @@ final class ClientChecks {
     }
     static Actor actor(double x) {
         Actor a=factory.newInstance(Actor.class);
+        a.type=net.minecraft.world.entity.EntityTypes.MINECART;
         a.setId(2000+actors.size());
         a.uid=UUID.randomUUID();
         a.pickable=true;
@@ -203,6 +206,18 @@ final class ClientChecks {
         clicks.clear();
         check(frame().size()==12,"only front gold candidate");
         check(preview.size()==1 && preview.get(front).is(Blocks.CRAFTING_TABLE),"texture matches front block");
+        var filtered=VeilReach.settings().edit();
+        filtered.blocks=Set.of("minecraft:barrel");
+        VeilReach.apply(new Settings(filtered));
+        check(frame().size()==12 && preview.containsKey(back),"skip unchecked workstation behind wall");
+        blocks.remove(wall);
+        check(frame().isEmpty(),"direct unchecked workstation still wins");
+        blocks.put(wall,Blocks.STONE.defaultBlockState());
+        filtered.blocks=Set.of();
+        VeilReach.apply(new Settings(filtered));
+        check(frame().isEmpty(),"empty allowlist");
+        VeilReach.apply(Settings.DEFAULT);
+        frame();
         click(false);
         check(clicks.equals(List.of(wall)),"early use remains vanilla");
         clicks.clear();
@@ -290,6 +305,11 @@ final class ClientChecks {
         click(false);
         check(frame().isEmpty() && entityClicks.isEmpty(),"entity reach independent of block reach");
         user.er=3;
+        second.type=net.minecraft.world.entity.EntityTypes.ITEM;
+        check(frame().isEmpty(),"ignored item");
+        filtered=VeilReach.settings().edit();
+        filtered.entities=Set.of("minecraft:item");
+        VeilReach.apply(new Settings(filtered));
         second.pickable=false;
         check(frame().size()==12,"unpickable entities still visible");
         Thread.sleep(365);
@@ -297,6 +317,8 @@ final class ClientChecks {
         click(false);
         check(entityClicks.isEmpty(),"no attempt for unpickable entity");
         second.pickable=true;
+        second.type=net.minecraft.world.entity.EntityTypes.MINECART;
+        VeilReach.apply(Settings.DEFAULT);
         arm();
         second.box=second.box.move(-0.2,0,0);
         check(frame().stream().allMatch(line -> line.color()==0xffffbc18),"moving entity remains under crosshair");
@@ -315,5 +337,3 @@ final class ClientChecks {
         System.out.println("CLIENT CHECKS PASS");
     }
 }
-
-

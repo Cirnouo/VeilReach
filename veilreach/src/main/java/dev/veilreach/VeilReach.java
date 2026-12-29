@@ -32,6 +32,21 @@ public final class VeilReach {
     private static boolean checkedOutline;
     private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("veilreach.properties");
     private static Settings prefs = Settings.load(CONFIG);
+    private static Allowlist.Filter filter;
+    static Allowlist.Filter allowed() {
+        if (filter == null) filter = new Allowlist.Filter(prefs.values());
+        return filter;
+    }
+    static Settings settings() { return prefs; }
+    static void apply(Settings value) {
+        prefs=value;
+        filter=null;
+        reset();
+    }
+    static boolean save(Settings value) {
+        apply(value);
+        return prefs.save(CONFIG);
+    }
     private static final Focus focus = new Focus();
     private static final List<BlockPos> nearby = new ArrayList<>();
     private static int scannedTick = Integer.MIN_VALUE;
@@ -90,7 +105,8 @@ public final class VeilReach {
 
     private static boolean vanillaWins(Minecraft mc) {
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return true;
-        return hit.isWorldBorderHit() || Targets.interactive(mc.level.getBlockState(hit.getBlockPos()));
+        BlockState direct = mc.level.getBlockState(hit.getBlockPos());
+        return hit.isWorldBorderHit() || Targets.interactive(direct) || allowed().accepts(direct);
     }
 
     public interface TextureSink {
@@ -108,7 +124,7 @@ public final class VeilReach {
         List<Candidate> blockers = new ArrayList<>();
         for (Entity entity : mc.level.getEntities(mc.player, AABB.ofSize(eye, span, span, span),
                 e -> e != mc.player && !e.isRemoved() && !e.isSpectator())) {
-            if (!mc.level.getWorldBorder().isWithinBounds(entity.blockPosition())) continue;
+            if (!allowed().accepts(entity.getType()) || !mc.level.getWorldBorder().isWithinBounds(entity.blockPosition())) continue;
             AABB box = entity.getInterpolatedBoundingBox(part);
             if (box.hasNaN()) continue;
             boolean canPick = entity.isPickable() && !entity.isPassengerOfSameVehicle(mc.player);
@@ -162,7 +178,7 @@ public final class VeilReach {
         double r = reach + 0.75;
         for (BlockPos p : BlockPos.betweenClosed(Mth.floor(eye.x - r), Mth.floor(eye.y - r), Mth.floor(eye.z - r),
                 Mth.floor(eye.x + r), Mth.floor(eye.y + r), Mth.floor(eye.z + r))) {
-            if (!world.isOutsideBuildHeight(p) && Targets.interactive(world.getBlockState(p))) {
+            if (!world.isOutsideBuildHeight(p) && allowed().accepts(world.getBlockState(p))) {
                 nearby.add(p.immutable());
             }
         }
@@ -195,7 +211,7 @@ public final class VeilReach {
             boolean targeted = aim != null && pos.equals(aim.key());
             if (!player.isWithinBlockInteractionRange(pos, 0) || !world.getWorldBorder().isWithinBounds(pos)) continue;
             BlockState state = world.getBlockState(pos);
-            if (!Targets.interactive(state)) continue;
+            if (!allowed().accepts(state)) continue;
             VoxelShape shape = state.getShape(world, pos, ctx);
             if (shape.isEmpty()) continue;
             double dist = Math.sqrt(shape.bounds().move(pos).distanceToSqr(eye));
@@ -289,4 +305,3 @@ public final class VeilReach {
         return true;
     }
 }
-

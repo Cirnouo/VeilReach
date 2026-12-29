@@ -49,7 +49,7 @@ final class Targets {
     }
 
     // Walk the same cells as vanilla's block pick. A cell counts only if the ray
-    // intersects its OUTLINE shape. We never skip the first interactive hit.
+    // intersects its OUTLINE shape. Skip unchecked targets only behind a wall.
     static Hit trace(BlockGetter world, CollisionContext context, Vec3 eye, Vec3 end) {
         Ray ray = new Ray(world, context, eye, end);
         return BlockGetter.traverseBlocks(eye, end, ray, Ray::visit, r -> null);
@@ -82,7 +82,8 @@ final class Targets {
             if (shape.isEmpty()) return null;
             BlockHitResult hit = world.clipWithInteractionOverride(eye, end, pos, shape, state);
             if (hit == null) return null;
-            if (!interactive(state)) {
+            if (!VeilReach.allowed().accepts(state)) {
+                if (!wall && interactive(state)) return new Hit(hit.withPosition(pos.immutable()), state.getBlock(), false);
                 wall = true;
                 return null;
             }
