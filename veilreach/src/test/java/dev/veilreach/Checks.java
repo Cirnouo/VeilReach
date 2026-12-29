@@ -157,13 +157,21 @@ public final class Checks implements BlockGetter {
 
     private void style() {
         var s = Settings.DEFAULT;
+        check(Outline.textureAlpha(s,2,4)==143 && Outline.style(s,2,4,0).color()>>>24==140,"independent midpoints");
+        var copy=s.edit();
+        copy.nearOutlineTransparency=copy.farOutlineTransparency=100;
+        copy.nearModelTransparency=0;
+        copy.farModelTransparency=100;
+        var custom=new Settings(copy);
+        check(Outline.textureAlpha(custom,0,3)==255 && Outline.textureAlpha(custom,3,3)==0,"extremes");
+        check(Outline.style(custom,1,3,0.9f).color()>>>24==0 && Outline.style(custom,1,3,1).color()>>>24==255,"lock stays visible");
         var far = Outline.style(s,4.4,4.5,0);
         var near = Outline.style(s,0.8,4.5,0);
         var ready = Outline.style(s,0.8,4.5,1);
-        check(Outline.textureAlpha(4.5,4.5)==40 && Outline.textureAlpha(0,4.5)==245,"texture endpoints");
-        check(Outline.textureAlpha(1.5,3)==Outline.textureAlpha(2.25,4.5),"same relative fade for entity and block");
+        check(Outline.textureAlpha(s,4.5,4.5)==41 && Outline.textureAlpha(s,0,4.5)==245,"texture endpoints");
+        check(Outline.textureAlpha(s,1.5,3)==Outline.textureAlpha(s,2.25,4.5),"same relative fade for entity and block");
         for (int i=1;i<=32;i++) {
-            check(Outline.textureAlpha(i/8.0,4.0)<=Outline.textureAlpha((i-1)/8.0,4.0),"monotonic alpha");
+            check(Outline.textureAlpha(s,i/8.0,4.0)<=Outline.textureAlpha(s,(i-1)/8.0,4.0),"monotonic alpha");
         }
         check(Fade.color(0x80ababab,128)==0x40ababab && Fade.color(-1,40)==0x28ffffff,"preserve RGB and material opacity");
         check(far.width()<near.width() && near.width()<ready.width(), "thicker when close");

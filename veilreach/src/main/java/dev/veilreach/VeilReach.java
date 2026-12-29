@@ -224,7 +224,7 @@ public final class VeilReach {
                 }
                 Outline.style(prefs, dist, vision, targeted ? progress(mc, aim) : 0).draw(pos, shape);
                 drawn |= targeted;
-                if (prefs.showTextures()) textures.extract(mc, pos, state, part, Outline.textureAlpha(dist, vision));
+                if (prefs.showTextures()) textures.extract(mc, pos, state, part, Outline.textureAlpha(prefs, dist, vision));
             }
         }
         Vec3 camera = mc.gameRenderer == null ? eye : mc.gameRenderer.mainCamera().position();
@@ -247,7 +247,7 @@ public final class VeilReach {
             AABB lines = new AABB(camera.lerp(box.getMinPosition(), 0.5), camera.lerp(box.getMaxPosition(), 0.5));
             Outline.style(prefs, dist, vision, targeted ? progress(mc, aim) : 0).draw(BlockPos.ZERO, Shapes.create(lines));
             drawn |= targeted;
-            if (prefs.showTextures()) textures.extractEntity(mc, entity, part, Outline.textureAlpha(dist, vision));
+            if (prefs.showTextures()) textures.extractEntity(mc, entity, part, Outline.textureAlpha(prefs, dist, vision));
         }
         if (!drawn) focus.clear();
         if (drawn && !checkedOutline) {
