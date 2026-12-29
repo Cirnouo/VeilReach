@@ -6,6 +6,7 @@ Changes are grouped according to Keep a Changelog.
 
 ### Added
 
+- External MaLiLib 0.30.4 for Minecraft 26.3, native combination keys and vanilla key mapping mirrors.
 - One-shot entity attacks within native weapon reach, shared or independent action timers, and four cue modes.
 - Separate near and far transparency controls for models and outlines, with an opaque ready cue.
 - Independent visibility distance and registry-based block and entity allowlists.

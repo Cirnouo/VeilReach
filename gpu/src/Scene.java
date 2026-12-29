@@ -61,6 +61,7 @@ public class Scene {
         if(state>=2 && state<5 && (mc.player==null || mc.gui.screen()!=null))return;
         if(state==2){
             System.out.println("CHECK pixel view "+mc.player.getEyePosition()+" "+mc.hitResult);
+            dev.veilreach.KeyTests.run();
             snap(mc,"gallery");
             state=20;
             next=ms+450;
@@ -77,7 +78,7 @@ public class Scene {
         }
         if(state==23) {snap(mc,"near");state=3;next=ms+450;return;}
         if(state==3 && pics>=3){
-            KeyMapping.click(dev.veilreach.VeilReach.TOGGLE.getDefaultKey());
+            dev.veilreach.KeyTests.tap();
             state=4;next=ms+500;
             return;
         }
@@ -87,7 +88,7 @@ public class Scene {
             return;
         }
         if(state==5 && pics>=4) {
-            KeyMapping.click(dev.veilreach.VeilReach.TOGGLE.getDefaultKey());
+            dev.veilreach.KeyTests.tap();
             state=6; next=ms+1080;
             return;
         }
