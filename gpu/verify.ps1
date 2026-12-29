@@ -16,13 +16,17 @@ if ($Log -match 'RELOAD PASS') {
     $packed=[Drawing.Bitmap]::new("$Run/screenshots/preview-pack.png")
     $after=[Drawing.Bitmap]::new("$Run/screenshots/preview-restored.png")
     try {
+        # A translucent GUI can fluctuate by one channel level over the live world.
+        function Test-PixelChange([Drawing.Color]$a, [Drawing.Color]$b) {
+            return [Math]::Abs($a.R-$b.R) -gt 2 -or [Math]::Abs($a.G-$b.G) -gt 2 -or [Math]::Abs($a.B-$b.B) -gt 2
+        }
         $changed=0
         $leftover=0
         for ($x=748;$x -lt 876;$x+=2) {
             for ($y=250;$y -lt 394;$y+=2) {
-                $normal=$base.GetPixel($x,$y).ToArgb()
-                if ($normal -ne $packed.GetPixel($x,$y).ToArgb()) { $changed++ }
-                if ($normal -ne $after.GetPixel($x,$y).ToArgb()) { $leftover++ }
+                $normal=$base.GetPixel($x,$y)
+                if (Test-PixelChange $normal $packed.GetPixel($x,$y)) { $changed++ }
+                if (Test-PixelChange $normal $after.GetPixel($x,$y)) { $leftover++ }
             }
         }
         Write-Host "Workbench samples changed=$changed residual=$leftover"
