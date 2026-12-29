@@ -122,7 +122,7 @@ public final class SettingsScreen extends GuiConfigsBase {
         readDraft();
         draft.hotkeys.add("toggle",enabled.getKeybind().getAsJsonElement());
         draft.hotkeys.add("settings",configure.getKeybind().getAsJsonElement());
-        if (!VeilReach.save(new Settings(Preferences.decode(draft.encode())))) {
+        if (!VeilReach.commitDraft(new Settings(Preferences.decode(draft.encode())))) {
             addMessage(fi.dy.masa.malilib.gui.Message.MessageType.ERROR,"veilreach.save_failed");
             return;
         }

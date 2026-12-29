@@ -45,6 +45,10 @@ public final class GuiTests {
         check(dialog.rows.size()>0 && dialog.selected.size()==total,"search");
     }
     public static void entities(Minecraft mc) {
+        int total=dialog.selected.size();
+        dialog.onMouseClicked(new net.minecraft.client.input.MouseButtonEvent(mc.getWindow().getGuiScaledWidth()/2,
+            dialog.top+10,new net.minecraft.client.input.MouseButtonInfo(1,0)),false);
+        check(Math.abs(total-dialog.selected.size())==1,"real row click");
         dialog.selected.clear();
         dialog.accept();
         check(settings.draft.blocks.isEmpty() && VeilReach.settings().values().blocks==null,"draft only");
@@ -60,6 +64,16 @@ public final class GuiTests {
         settings.onKeyTyped(new net.minecraft.client.input.KeyEvent(41,0,0));
         check(VeilReach.settings().values().blocks==null,"cancel page");
         mc.gui.setScreen(null);
+        settings=new SettingsScreen(null);
+        mc.gui.setScreen(settings);
+        settings.delay.setIntegerValue(475);
+        settings.near.setValueFromString("#1122FF");
+        settings.near.setValueFromString("invalid");
+        settings.accept();
+        var stored=Settings.load(mc.gameDirectory.toPath().resolve("config/veilreach.properties")).values();
+        check(stored.dwellMs==475 && stored.nearColor.equals("#1122FF"),"saved settings");
+        var reopened=new SettingsScreen(null);
+        check(reopened.delay.getIntegerValue()==475 && reopened.near.getStringValue().equals("#1122FF"),"reopen");
         System.out.println("GUI PASS");
     }
 }

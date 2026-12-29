@@ -44,6 +44,11 @@ public final class VeilReach {
         filter=null;
         reset();
     }
+    static boolean commitDraft(Settings value) {
+        if (!value.save(CONFIG)) return false;
+        apply(value);
+        return true;
+    }
     static boolean save(Settings value) {
         apply(value);
         return prefs.save(CONFIG);
