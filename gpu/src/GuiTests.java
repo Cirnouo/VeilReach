@@ -28,6 +28,10 @@ public final class GuiTests {
         check(button!=null,"missing control");
         button.onPress(null);
         settings=(SettingsScreen)mc.gui.screen();
+        var wide=Preview.scale(228,300);
+        check(wide.block()<85 && wide.player()>140,"smaller table and taller avatar");
+        var compact=Preview.scale(150,60);
+        check(compact.player()<=60 && compact.player()>=compact.block()*2,"compact preview fits");
         check(settings.getConfigs().size()==15,"config count");
         settings.distance.setIntegerValue(20);
         check(settings.readDraft().visionDistance==16,"limit");

@@ -7,6 +7,7 @@ Changes are grouped according to Keep a Changelog.
 ### Fixed
 
 - Recover localized picker labels hidden by blank resource pack translations. Both allowlists now support thumb dragging and track clicks.
+- Scale the preview table and avatar separately, with matching outlines in both layouts.
 
 ## [2.0.0] - 2026-12-29
 

@@ -40,6 +40,12 @@ final class Preview implements ISliderCallback {
         mode=(mode+1)%modes.length;
         state.setDisplayString(label(modes[mode]));
     }
+    // A projected cube fills its cell vertically. The player fills about 86% of it.
+    record Scale(int block,int player) {}
+    static Scale scale(int width,int height) {
+        int player=Math.min(Math.round(width*.69f),height-6);
+        return new Scale(Math.min(Math.round(width*.34f),player/2),player);
+    }
     void paint(GuiGraphicsExtractor g) {
         var mc=Minecraft.getInstance();
         var p=page.readDraft();
@@ -47,15 +53,15 @@ final class Preview implements ISliderCallback {
         int view=compact?w/2:w;
         int top=y+(compact?1:21), bottom=y+h-(compact?1:53);
         int mid=(top+bottom)/2;
-        int size=Math.min(view/2-14,bottom-top-10);
+        var size=scale(view,bottom-top);
         g.fill(x,y,x+w,y+h,0xc412151b);
         g.outline(x,y,w,h,0xff565d69);
         if (!compact) g.centeredText(mc.font,label("preview"),x+w/2,y+8,0xffd9e9ff);
-        if (p.visionDistance==0 || size<10) {
+        if (p.visionDistance==0 || size.block()<10) {
             g.centeredText(mc.font,label("zero"),x+view/2,mid-4,0xffffca62);
             return;
         }
-        int a=view*29/100, b=view*76/100;
+        int a=view*26/100, b=view*73/100;
         double distance=fraction*p.visionDistance;
         int alpha=Outline.textureAlpha(settings,distance,p.visionDistance);
         int mask=Math.max(0,mode-1);
@@ -71,13 +77,13 @@ final class Preview implements ISliderCallback {
             var cubes=new ArrayList<Miniatures.Cell>();
             var block=Miniatures.block(Blocks.CRAFTING_TABLE);
             var player=samples.state(EntityTypes.PLAYER);
-            if (block!=null) cubes.add(new Miniatures.Cell(a,mid-top,size,block,alpha));
-            if (player!=null) cubes.add(new Miniatures.Cell(b,mid-top,size,player,alpha));
+            if (block!=null) cubes.add(new Miniatures.Cell(a,mid-top,size.block(),block,alpha));
+            if (player!=null) cubes.add(new Miniatures.Cell(b,mid-top,size.player(),player,alpha));
             Miniatures.show(x,top,view,bottom-top,cubes);
         }
-        cage(g,x+a,mid,size,box,false);
-        cage(g,x+b,mid,size,mob,true);
-        Cue.draw(g,p,mask,x+b,compact?mid-6:Math.min(bottom-14,mid+size/2+5));
+        cage(g,x+a,mid,size.block(),box,false);
+        cage(g,x+b,mid,size.player(),mob,true);
+        Cue.draw(g,p,mask,x+b,compact?mid-6:Math.min(bottom-14,mid+size.player()/2+5));
     }
     private static void cage(GuiGraphicsExtractor g,int x,int y,int size,Outline line,boolean avatar) {
         if ((line.color()>>>24)==0) return;

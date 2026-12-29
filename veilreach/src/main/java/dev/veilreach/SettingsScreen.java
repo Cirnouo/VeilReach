@@ -82,7 +82,7 @@ public final class SettingsScreen extends GuiConfigsBase {
     private int lastWidth,lastHeight;
     private boolean compact() {return width<492 || height<227;}
     private int sidebar() {return Math.clamp(width/3,156,228);}
-    private int compactHeight() {return Math.clamp(height/4,55,76);}
+    private int compactHeight() {return Math.clamp(height/4,62,84);}
     @Override protected int getBrowserWidth() { return compact()?width-16:width-sidebar()-24; }
     @Override protected int getBrowserHeight() { return height-60-(compact()?compactHeight()+3:0); }
     @Override protected int getConfigWidth() {
