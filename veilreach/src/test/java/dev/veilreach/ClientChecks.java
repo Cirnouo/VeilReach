@@ -155,7 +155,7 @@ final class ClientChecks {
         }
         set(options, Options.class, "keyUse", new KeyMapping("test.press",42,KeyMapping.Category.MISC));
         set(options, Options.class, "keyAttack", new KeyMapping("test.attack",43,KeyMapping.Category.MISC));
-        set(options, Options.class, "keyHotbarSlots", Collections.nCopies(9,options.keyAttack).toArray(KeyMapping[]::new));
+        set(options, Options.class, "keyHotbarSlots", Collections.nCopies(9,new KeyMapping("test.slot",44,KeyMapping.Category.MISC)).toArray(KeyMapping[]::new));
         set(options, Options.class, "debugKeys", new KeyMapping[0]);
         set(options, Options.class, "keyMappings", new KeyMapping[]{options.keyUse});
         set(options, Options.class, "optionsFile", new java.io.File("blank-options.txt"));
