@@ -98,7 +98,7 @@ public final class VeilReach {
     }
 
     private static boolean active(Minecraft mc) {
-        return prefs.enabled() && mc.player != null && mc.level != null && mc.gameMode != null
+        return prefs.enabled() && prefs.values().visionDistance > 0 && mc.player != null && mc.level != null && mc.gameMode != null
             && mc.getCameraEntity() == mc.player && mc.player.isAlive() && !mc.player.isSpectator()
             && !mc.isPaused() && mc.isWindowActive() && mc.gui.screen() == null && mc.gui.overlay() == null;
     }
@@ -153,7 +153,7 @@ public final class VeilReach {
     private static Aim aimed(Minecraft mc, CollisionContext ctx, Vec3 eye, float part,
                              double reach, double entityReach, List<Candidate> candidates) {
         if (vanillaWins(mc)) return null;
-        Vec3 end = eye.add(mc.player.getViewVector(part).scale(Math.max(reach, entityReach)));
+        Vec3 end = eye.add(mc.player.getViewVector(part).scale(prefs.values().visionDistance));
         Targets.Hit block = Targets.trace(mc.level, ctx, eye, end);
         // Stop the entity ray at the nearest interactive block, even if it is out of range.
         EntityHitResult hit = firstEntity(candidates, eye, block == null ? end : block.result().getLocation());
@@ -199,8 +199,9 @@ public final class VeilReach {
         float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Vec3 eye = player.getEyePosition(part);
         CollisionContext ctx = CollisionContext.of(player);
-        scan(world, player, eye, reach);
-        Scene scene = entities(mc, eye, part, Math.max(reach, entityReach));
+        int vision = prefs.values().visionDistance;
+        scan(world, player, eye, vision);
+        Scene scene = entities(mc, eye, part, vision);
         Aim aim = aimed(mc, ctx, eye, part, reach, entityReach, scene.blockers());
         if (aim != null && aim.key() instanceof BlockPos p && !nearby.contains(p)) nearby.add(p);
         boolean drawn = false;
@@ -209,21 +210,21 @@ public final class VeilReach {
         for (BlockPos pos : nearby) {
             if (pos.equals(direct)) continue;
             boolean targeted = aim != null && pos.equals(aim.key());
-            if (!player.isWithinBlockInteractionRange(pos, 0) || !world.getWorldBorder().isWithinBounds(pos)) continue;
+            if (!world.getWorldBorder().isWithinBounds(pos)) continue;
             BlockState state = world.getBlockState(pos);
             if (!allowed().accepts(state)) continue;
             VoxelShape shape = state.getShape(world, pos, ctx);
             if (shape.isEmpty()) continue;
             double dist = Math.sqrt(shape.bounds().move(pos).distanceToSqr(eye));
-            if (targeted || (dist < reach && Targets.hidden(world, ctx, eye, pos, shape, reach))) {
+            if (targeted || (dist <= vision && Targets.hidden(world, ctx, eye, pos, shape, vision))) {
                 if (!targeted && !scene.blockers().isEmpty()) {
                     Vec3 center = shape.bounds().move(pos).getCenter();
                     var surface = shape.clip(eye, center, pos);
                     if (firstEntity(scene.blockers(), eye, surface == null ? center : surface.getLocation()) != null) continue;
                 }
-                Outline.style(prefs, dist, reach, targeted ? progress(mc, aim) : 0).draw(pos, shape);
+                Outline.style(prefs, dist, vision, targeted ? progress(mc, aim) : 0).draw(pos, shape);
                 drawn |= targeted;
-                if (prefs.showTextures()) textures.extract(mc, pos, state, part, Outline.textureAlpha(dist, reach));
+                if (prefs.showTextures()) textures.extract(mc, pos, state, part, Outline.textureAlpha(dist, vision));
             }
         }
         Vec3 camera = mc.gameRenderer == null ? eye : mc.gameRenderer.mainCamera().position();
@@ -232,7 +233,7 @@ public final class VeilReach {
             if (mc.hitResult instanceof EntityHitResult directHit && directHit.getEntity() == entity) continue;
             AABB box = candidate.box();
             double dist = Math.sqrt(box.distanceToSqr(eye));
-            if (dist >= entityReach || !player.isWithinEntityInteractionRange(entity, 0)) continue;
+            if (dist > vision) continue;
             boolean targeted = aim != null && aim.result() instanceof EntityHitResult h && h.getEntity() == entity;
             if (!targeted) {
                 Vec3 center = box.getCenter();
@@ -244,9 +245,9 @@ public final class VeilReach {
             // The cart and some mobs extend outside their selection box. Keep the projected
             // edges in place but draw them in front of the model in the overlay depth buffer.
             AABB lines = new AABB(camera.lerp(box.getMinPosition(), 0.5), camera.lerp(box.getMaxPosition(), 0.5));
-            Outline.style(prefs, dist, entityReach, targeted ? progress(mc, aim) : 0).draw(BlockPos.ZERO, Shapes.create(lines));
+            Outline.style(prefs, dist, vision, targeted ? progress(mc, aim) : 0).draw(BlockPos.ZERO, Shapes.create(lines));
             drawn |= targeted;
-            if (prefs.showTextures()) textures.extractEntity(mc, entity, part, Outline.textureAlpha(dist, entityReach));
+            if (prefs.showTextures()) textures.extractEntity(mc, entity, part, Outline.textureAlpha(dist, vision));
         }
         if (!drawn) focus.clear();
         if (drawn && !checkedOutline) {
@@ -281,7 +282,7 @@ public final class VeilReach {
         Vec3 eye = player.getEyePosition();
         double reach = player.blockInteractionRange(), er = player.entityInteractionRange();
         if (vanillaWins(mc) || !Double.isFinite(reach) || !Double.isFinite(er)) { focus.clear(); return false; }
-        Aim hit = aimed(mc, CollisionContext.of(player), eye, 1, reach, er, entities(mc, eye, 1, Math.max(reach, er)).blockers());
+        Aim hit = aimed(mc, CollisionContext.of(player), eye, 1, reach, er, entities(mc, eye, 1, prefs.values().visionDistance).blockers());
         if (hit == null) { focus.clear(); return false; }
         if (!focus.consume(hit.key(), hit.kind(), Util.getMillis())) return false;
         consumedPress = true;

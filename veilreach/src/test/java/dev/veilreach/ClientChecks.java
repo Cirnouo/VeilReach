@@ -264,8 +264,13 @@ final class ClientChecks {
         user.range=2;
         clicks.clear();
         click(false);
-        check(clicks.equals(List.of(wall)) && frame().isEmpty(),"shortened reach invalidates focus");
-        check(preview.isEmpty(),"out of reach textures removed");
+        check(clicks.equals(List.of(wall)) && frame().size()==12,"shortened reach invalidates focus only");
+        check(preview.containsKey(back),"out of action range still visible");
+        var limits = VeilReach.settings().edit();
+        limits.visionDistance=0;
+        VeilReach.apply(new Settings(limits));
+        check(frame().isEmpty(),"zero vision stops scanning");
+        VeilReach.apply(Settings.DEFAULT);
         user.range=4.5;
         arm();
         toggle();
@@ -303,7 +308,7 @@ final class ClientChecks {
         arm();
         user.er=2;
         click(false);
-        check(frame().isEmpty() && entityClicks.isEmpty(),"entity reach independent of block reach");
+        check(frame().size()==12 && entityClicks.isEmpty(),"entity reach independent of vision");
         user.er=3;
         second.type=net.minecraft.world.entity.EntityTypes.ITEM;
         check(frame().isEmpty(),"ignored item");

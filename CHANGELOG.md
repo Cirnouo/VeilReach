@@ -6,6 +6,7 @@ Changes are grouped according to Keep a Changelog.
 
 ### Added
 
+- Independent visibility distance and registry-based block and entity allowlists.
 - Versioned JSON preferences with atomic backups and import from 1.1.0.
 
 ## [1.1.0] - 2026-12-28
