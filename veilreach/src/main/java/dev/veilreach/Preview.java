@@ -70,12 +70,11 @@ final class Preview {
         var p=page.readDraft();
         var settings=new Settings(p);
         int top=y+(compact?1:21),bottom=y+h-(compact?1:65);
-        boolean reserveHint="TEXT".equals(p.indicatorMode) || "ICON".equals(p.indicatorMode);
         int available=bottom-top;
         int mid=top+available/2;
         var size=scale(compact?w/2:w,available);
         // Make room only on the entity side, and only if the hint would clip.
-        int hintSpace=reserveHint?Math.clamp(30-(available-size.player()),0,14):0;
+        int hintSpace=Math.clamp(30-(available-size.player()),0,14);
         int entityY=mid-hintSpace/2;
         int playerSize=Math.min(size.player(),available-hintSpace-6);
         g.fill(x,y,x+w,y+h,0xc412151b);
@@ -120,9 +119,8 @@ final class Preview {
     static void drawEntity(GuiGraphicsExtractor g,Settings settings,double distance,int mask,int cx,int cy,int size,int hintY) {
         var p=settings.values();
         var mob=Outline.style(settings,distance,p.visionDistance,mask==0?0:1);
-        if (mask!=0) mob=new Outline(Cue.color(p,mask),mob.width());
         cage(g,cx,cy,size,mob,true);
-        Cue.draw(g,p,mask,cx,hintY);
+        Cue.draw(g,settings,mask,cx,hintY);
     }
 
     private static void wall(GuiGraphicsExtractor g,int left,int right,int top,int bottom) {

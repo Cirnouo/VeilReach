@@ -10,10 +10,8 @@ final class Preferences {
     boolean enabled = true, independentLocks;
     int dwellMs = 350, visionDistance = 5;
     String farColor = "#A4E8FF", nearColor = "#079DFF", readyColor = "#FFBC18";
-    String attackColor = "#FF5555", interactionColor = "#55FF55";
     int farModelTransparency = 84, nearModelTransparency = 4;
     int farOutlineTransparency = 79, nearOutlineTransparency = 11;
-    String indicatorMode = "COLOR";
     JsonObject hotkeys = new JsonObject();
     Set<String> blocks, entities;
 
@@ -34,10 +32,6 @@ final class Preferences {
         p.farColor = rgb(p.farColor,"#A4E8FF");
         p.nearColor = rgb(p.nearColor,"#079DFF");
         p.readyColor = rgb(p.readyColor,"#FFBC18");
-        p.attackColor = rgb(p.attackColor,"#FF5555");
-        p.interactionColor = rgb(p.interactionColor,"#55FF55");
-        if (p.indicatorMode == null || !Set.of("COLOR","ICON","TEXT","PLAIN").contains(p.indicatorMode))
-            p.indicatorMode = "COLOR";
         if (p.hotkeys == null) p.hotkeys = new JsonObject();
         return p;
     }

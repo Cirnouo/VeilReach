@@ -26,6 +26,20 @@ final class ConfigChecks {
         var merged=ConfigStore.read(legacy);
         check(merged.dwellMs==150 && merged.farModelTransparency==69 && merged.nearModelTransparency==9,"merge changed fields only");
         check(merged.entities.equals(p.entities) && merged.blocks.isEmpty() && merged.hotkeys.equals(p.hotkeys),"preserve new fields");
+        var saved=ConfigStore.json(legacy);
+        for (String mode:List.of("COLOR","ICON","TEXT","PLAIN")) {
+            var oldDoc=JsonParser.parseString(Files.readString(saved)).getAsJsonObject();
+            oldDoc.addProperty("indicatorMode",mode);
+            oldDoc.addProperty("attackColor","#00BBFF");
+            oldDoc.addProperty("interactionColor","#CC9900");
+            oldDoc.addProperty("customField",17);
+            Files.writeString(saved,Preferences.JSON.toJson(oldDoc));
+            var loaded=ConfigStore.read(legacy);
+            check(loaded.encode().equals(merged.encode()) && ConfigStore.write(legacy,loaded),"ignore old cue "+mode);
+            var updated=JsonParser.parseString(Files.readString(saved)).getAsJsonObject();
+            check(!updated.has("indicatorMode") && !updated.has("attackColor") && !updated.has("interactionColor")
+                && updated.get("customField").getAsInt()==17,"only retired keys removed");
+        }
         var steps=List.of(new ConfigStore.Step(j->{j.addProperty("first",true);return j;},j->{j.remove("first");return j;}),
             new ConfigStore.Step(j->{j.addProperty("second",true);return j;},j->{j.remove("second");return j;}));
         JsonObject v0=new JsonObject();v0.addProperty("schemaVersion",0);

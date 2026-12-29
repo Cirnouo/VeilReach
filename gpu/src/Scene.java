@@ -255,15 +255,6 @@ public class Scene {
             if (mc.level.getBlockState(new BlockPos(0,101,2)).isAir()) throw new AssertionError("Wall damaged");
             System.out.println("NATIVE ATTACK PASS");
             dev.veilreach.KeyTests.entry(mc);
-            mc.gui.setScreen(new dev.veilreach.IndicatorGallery());
-            state=401;next=ms+740;return;
-        }
-        if(state==401) {
-            snap(mc,"indicator-gallery");
-            state=402;next=ms+500;return;
-        }
-        if(state==402 && pics>=6) {
-            pics=5;
             dev.veilreach.GuiTests.open(mc);
             state=12;next=ms+730;return;
         }
@@ -274,24 +265,9 @@ public class Scene {
         }
         if(state>=121 && state<=124) {
             snap(mc,"preview-"+(state-120));
-            if (state==122) {
-                dev.veilreach.GuiTests.indicator(0);
-                state=410;next=ms+400;return;
-            }
             if (state<124) dev.veilreach.GuiTests.preview(mc,state-119);
             else dev.veilreach.GuiTests.narrow(mc,true);
             state++;next=ms+500;return;
-        }
-        if(state>=410 && state<=413) {
-            snap(mc,"cue-"+List.of("color","icon","text","plain").get(state-410));
-            if (state<413) dev.veilreach.GuiTests.indicator(state-409);
-            state++;next=ms+470;return;
-        }
-        if(state==414 && pics>=12) {
-            pics=8;
-            dev.veilreach.GuiTests.indicator(0);
-            dev.veilreach.GuiTests.preview(mc,3);
-            state=123;next=ms+450;return;
         }
         if(state==125) {
             snap(mc,"compact");

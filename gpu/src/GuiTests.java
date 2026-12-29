@@ -70,7 +70,7 @@ public final class GuiTests {
         check(wide.block()<85 && wide.player()>140,"smaller table and taller avatar");
         var compact=Preview.scale(150,60);
         check(compact.player()<=60 && compact.player()>=compact.block()*2,"compact preview fits");
-        check(settings.getConfigs().size()==15,"config count");
+        check(settings.getConfigs().size()==12,"config count");
         settings.distance.setIntegerValue(20);
         check(settings.readDraft().visionDistance==16,"limit");
         settings.distance.setIntegerValue(5);
@@ -123,14 +123,6 @@ public final class GuiTests {
         }
         check(p.entity.mode==mode-1 && p.block.mode==(mode==3?0:1),"simultaneous readiness");
         check(VeilReach.settings().enabled(),"live preview must not change play");
-    }
-    public static void indicator(int index) {
-        var p=settings.preview;
-        // Click MaLiLib's actual option row so its label and the draft update together.
-        if (settings.mode.getOptionListValue()!=SettingsScreen.Indicator.values()[index])
-            click(Minecraft.getInstance(),190,169);
-        check(settings.readDraft().indicatorMode.equals(SettingsScreen.Indicator.values()[index].name()),"indicator draft");
-        check(p.entity.mode==1 && p.block.mode==1,"indicator change preserves readiness");
     }
     public static void narrow(Minecraft mc,boolean narrow) {
         var p=settings.preview;

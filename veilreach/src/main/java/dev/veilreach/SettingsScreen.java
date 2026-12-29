@@ -1,6 +1,5 @@
 package dev.veilreach;
 
-import fi.dy.masa.malilib.config.*;
 import fi.dy.masa.malilib.config.options.*;
 import fi.dy.masa.malilib.gui.GuiConfigsBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
@@ -13,16 +12,6 @@ import net.minecraft.network.chat.Component;
 public final class SettingsScreen extends GuiConfigsBase {
     static String label(String key, Object... args) {
         return Component.translatable("veilreach.name."+key,args).getString();
-    }
-
-    enum Indicator implements IConfigOptionListEntry {
-        COLOR, ICON, TEXT, PLAIN;
-        public String getStringValue() { return name(); }
-        public String getDisplayName() { return label(name()); }
-        public Indicator cycle(boolean next) { return values()[(ordinal()+(next?1:3))%4]; }
-        public Indicator fromString(String name) {
-            try { return valueOf(name); } catch (IllegalArgumentException e) { return COLOR; }
-        }
     }
 
     static final class Hex extends ConfigColor {
@@ -41,7 +30,6 @@ public final class SettingsScreen extends GuiConfigsBase {
     final ConfigBooleanHotkeyed enabled=new ConfigBooleanHotkeyed("veilreach.name.enabled",true,"Z");
     final ConfigHotkey configure=new ConfigHotkey("veilreach.name.configure","");
     final ConfigBoolean separate=new ConfigBoolean("veilreach.name.independent",false);
-    final ConfigOptionList mode=new ConfigOptionList("veilreach.name.mode",Indicator.COLOR);
     final ConfigInteger distance=number("distance",5,16);
     final ConfigInteger delay=number("delay",350,5000);
     final ConfigInteger farModel=number("farModel",84,100);
@@ -49,9 +37,9 @@ public final class SettingsScreen extends GuiConfigsBase {
     final ConfigInteger farLine=number("farLine",79,100);
     final ConfigInteger nearLine=number("nearLine",11,100);
     final Hex far=new Hex("far","#A4E8FF"), near=new Hex("near","#079DFF");
-    final Hex ready=new Hex("ready","#FFBC18"), attack=new Hex("attack","#FF5555"), use=new Hex("use","#55FF55");
+    final Hex ready=new Hex("ready","#FFBC18");
     private final List<ConfigOptionWrapper> rows=ConfigOptionWrapper.createFor(List.of(
-        enabled,configure,distance,delay,separate,mode,farModel,nearModel,farLine,nearLine,far,near,ready,attack,use));
+        enabled,configure,distance,delay,separate,farModel,nearModel,farLine,nearLine,far,near,ready));
 
     static ConfigInteger number(String name,int initial,int max) {
         return new ConfigInteger("veilreach.name."+name,initial,0,max,true);
@@ -63,7 +51,6 @@ public final class SettingsScreen extends GuiConfigsBase {
         enabled.getKeybind().setValueFromJsonElement(Keys.toggle.getKeybind().getAsJsonElement());
         configure.getKeybind().setValueFromJsonElement(Keys.open.getKeybind().getAsJsonElement());
         separate.setBooleanValue(draft.independentLocks);
-        mode.setOptionListValue(Indicator.valueOf(draft.indicatorMode));
         distance.setIntegerValue(draft.visionDistance);
         delay.setIntegerValue(draft.dwellMs);
         farModel.setIntegerValue(draft.farModelTransparency);
@@ -73,8 +60,6 @@ public final class SettingsScreen extends GuiConfigsBase {
         far.setValueFromString(draft.farColor);
         near.setValueFromString(draft.nearColor);
         ready.setValueFromString(draft.readyColor);
-        attack.setValueFromString(draft.attackColor);
-        use.setValueFromString(draft.interactionColor);
     }
     @Override public List<ConfigOptionWrapper> getConfigs() { return rows; }
     @Override protected boolean useKeybindSearch() { return false; }
@@ -144,7 +129,6 @@ public final class SettingsScreen extends GuiConfigsBase {
     Preferences readDraft() {
         draft.enabled=enabled.getBooleanValue();
         draft.independentLocks=separate.getBooleanValue();
-        draft.indicatorMode=mode.getOptionListValue().getStringValue();
         draft.visionDistance=distance.getIntegerValue();
         draft.dwellMs=delay.getIntegerValue();
         draft.farModelTransparency=farModel.getIntegerValue();
@@ -154,8 +138,6 @@ public final class SettingsScreen extends GuiConfigsBase {
         draft.farColor=far.getStringValue();
         draft.nearColor=near.getStringValue();
         draft.readyColor=ready.getStringValue();
-        draft.attackColor=attack.getStringValue();
-        draft.interactionColor=use.getStringValue();
         return draft;
     }
     void accept() {

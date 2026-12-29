@@ -4,7 +4,7 @@ if ($Log -notmatch 'VEILREACH GRAPHICS PASS') { throw 'Incomplete graphical run'
 foreach ($event in 'INDEPENDENT PREVIEW PASS wide','INDEPENDENT PREVIEW PASS compact','PAINTING SEARCH PASS menu','PAINTING SEARCH PASS world','PAINTING DRAG PASS menu','PAINTING DRAG PASS world','SWITCHER PASS','NAME CHECK PASS','DRAG PASS blocks','DRAG PASS entities','GUI PASS','KEY EVENTS PASS','NATIVE ATTACK PASS','SETTINGS KEY PASS') {
     if ($Log -notmatch $event) { throw "Missing event $event" }
 }
-foreach ($name in 'indicator-gallery','cue-color','cue-icon','cue-text','cue-plain','menu-painting','world-painting','switcher','compact-switcher','menu-settings','localized','settings','blocks','types','menu-blocks','menu-types','compact','preview-1','preview-2','preview-3','preview-4','gallery','far','near','wall','entities') {
+foreach ($name in 'menu-painting','world-painting','switcher','compact-switcher','menu-settings','localized','settings','blocks','types','menu-blocks','menu-types','compact','preview-1','preview-2','preview-3','preview-4','gallery','far','near','wall','entities') {
     if ((Get-Item -LiteralPath "$Run/screenshots/$name.png").Length -lt 1024) { throw "Missing or empty screenshot $name" }
 }
 if ($Log -match 'RELOAD PASS') {

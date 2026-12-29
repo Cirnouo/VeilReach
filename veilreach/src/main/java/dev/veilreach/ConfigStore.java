@@ -159,6 +159,10 @@ final class ConfigStore {
             doc.remove(PREVIOUS);
             doc.remove("entities");
             doc.remove("blocks");
+            // 2.1.0 and earlier could select the cue and separate action colors.
+            doc.remove("indicatorMode");
+            doc.remove("attackColor");
+            doc.remove("interactionColor");
             JsonObject old=Files.exists(legacy) ? convert(convert(properties(legacy),1,STEPS),0,STEPS) : null;
             Preferences normalized=Preferences.decode(value.encode());
             normalized.encode().entrySet().forEach(e->doc.add(e.getKey(),e.getValue()));

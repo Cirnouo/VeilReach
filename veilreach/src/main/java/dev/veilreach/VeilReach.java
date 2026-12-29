@@ -55,16 +55,14 @@ public final class VeilReach {
     }
     private static final Focus focus = new Focus(), attackFocus = new Focus();
     private static int ready;
-    private static boolean entityCue;
+    static int readyButtons() { return ready; }
     public static void drawCue(net.minecraft.client.gui.GuiGraphicsExtractor g) {
-        if (entityCue) Cue.draw(g, prefs.values(), ready, g.guiWidth()/2, g.guiHeight()/2+15);
+        Cue.draw(g, prefs, readyButtons(), g.guiWidth()/2, g.guiHeight()/2+15);
     }
 
     private static Outline outline(Minecraft mc, Aim aim, double dist, int vision) {
         float progress = aim == null ? 0 : progress(mc, aim);
-        Outline line = Outline.style(prefs,dist,vision,progress);
-        if (progress == 1 && entityCue) return new Outline(Cue.color(prefs.values(),ready),line.width());
-        return line;
+        return Outline.style(prefs,dist,vision,progress);
     }
     private static void clearFocus() {
         ready = 0;
@@ -305,8 +303,8 @@ public final class VeilReach {
         long now = Util.getMillis();
         float use = step(focus, mc.options.keyUse, aim.key(), aim.use() ? aim.kind() : null, now);
         float attack = step(attackFocus, mc.options.keyAttack, aim.key(), aim.attack(), now);
-        entityCue = aim.result() instanceof EntityHitResult;
-        ready = (attack == 1 ? 1 : 0) | (use == 1 ? 2 : 0);
+        ready = aim.result() instanceof EntityHitResult
+            ? (attack == 1 ? Cue.ATTACK : 0) | (use == 1 ? Cue.USE : 0) : 0;
         return Math.max(attack, use);
     }
 
@@ -340,7 +338,7 @@ public final class VeilReach {
         if (hit == null) { clearFocus(); return null; }
         Object kind = attack ? hit.attack() : hit.use() ? hit.kind() : null;
         if (kind == null || !(attack ? attackFocus : focus).consume(hit.key(),kind,Util.getMillis())) return null;
-        consumed(attack ? 1 : 2);
+        consumed(attack ? Cue.ATTACK : Cue.USE);
         return hit;
     }
 
