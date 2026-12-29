@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "veilreach",
-  "version": "2.0.0+26.3",
+  "version": "2.0.1+26.3",
   "name": "VeilReach",
   "description": "Client-side through-wall previews, configurable targets, and deliberate attack and use within vanilla reach.",
   "environment": "client",

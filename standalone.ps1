@@ -1,5 +1,7 @@
 param([Parameter(Mandatory)][string]$Artifact,[string]$Dependencies=$env:VR_DEPS,[string]$Instance=$env:VR_INSTANCE)
 $ErrorActionPreference='Stop'
+$version=(Get-Content -Raw -LiteralPath "$PSScriptRoot/veilreach/src/main/resources/fabric.mod.json" | ConvertFrom-Json).version
+$modPattern='veilreach '+[regex]::Escape($version)+'(?![a-zA-Z0-9.+-])'
 $run=Join-Path "$PSScriptRoot/.runs" ([guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path "$run/mods" | Out-Null
 Copy-Item -LiteralPath $Artifact -Destination "$run/mods"
@@ -24,7 +26,7 @@ try {
         if ($process.HasExited) { throw "Game quit before startup $($process.ExitCode)" }
         if (!(Test-Path -LiteralPath "$run/logs/latest.log")) { continue }
         $log=Get-Content -LiteralPath "$run/logs/latest.log" -Raw
-        if ($log -match 'veilreach 2\.0\.0' -and $log -match 'Created: .*textures/atlas/gui' -and $log -notmatch 'veilreach_checks|Mixin apply failed') {
+        if ($log -match $modPattern -and $log -match 'Created: .*textures/atlas/gui' -and $log -notmatch 'veilreach_checks|Mixin apply failed') {
             Start-Sleep -Seconds 6
             if ($process.HasExited -or (Test-Path "$run/crash-reports")) { throw "Unexpected startup failure" }
             Write-Host 'STANDALONE PASS'

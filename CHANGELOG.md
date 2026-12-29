@@ -4,9 +4,12 @@ Changes are grouped according to Keep a Changelog.
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-29
+
 ### Fixed
 
-- Recover localized picker labels hidden by blank resource pack translations. Both allowlists now support thumb dragging and track clicks.
+- Recover localized picker labels hidden by blank resource pack translations. Search includes recovered names.
+- Both allowlists now support thumb dragging and track clicks.
 - Scale the preview table and avatar separately, with matching outlines in both layouts.
 - Register VeilReach in the MaLiLib config switcher. Move both allowlist buttons to the bottom to leave the dropdown clear.
 
