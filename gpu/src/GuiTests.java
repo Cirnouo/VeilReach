@@ -74,19 +74,72 @@ public final class GuiTests {
         settings.distance.setIntegerValue(20);
         check(settings.readDraft().visionDistance==16,"limit");
         settings.distance.setIntegerValue(5);
+        exercisePreview(mc);
+    }
+    private static void stateClick(Minecraft mc,Preview.Controls c) {
+        click(mc,c.state.getX()+c.state.getWidth()/2,c.state.getY()+8);
+    }
+    private static void slide(Minecraft mc,Preview.Controls c,double fraction) {
+        var slider=c.slider;
+        click(mc,slider.getX()+4+(int)Math.round(fraction*(slider.getWidth()-12)),slider.getY()+9);
+        check(Math.abs(c.getValueRelative()-fraction)<.015,"preview slider tracks click");
+    }
+    private static void exercisePreview(Minecraft mc) {
+        var p=settings.preview;
+        double a=p.block.getValueRelative(), b=p.entity.getValueRelative();
+        int block=p.block.mode, entity=p.entity.mode;
+        for (int i=0;i<2;i++) {
+            for (int j=0;j<4;j++) {
+                stateClick(mc,p.entity);
+                check(p.entity.mode==(entity+j+1)%4 && p.block.mode==(block+i)%2,"entity button isolated");
+                check(mc.font.width(SettingsScreen.label(List.of("normal","attackOnly","useOnly","both").get(p.entity.mode)))<p.entity.state.getWidth()-4,"entity label fits");
+            }
+            stateClick(mc,p.block);
+            check(p.entity.mode==entity && p.block.mode==(block+i+1)%2,"block button isolated");
+        }
+        slide(mc,p.block,0);
+        check(p.entity.getValueRelative()==b,"block slider isolated");
+        slide(mc,p.entity,1);
+        check(p.block.distance()==0 && p.entity.distance()==5,"entity slider isolated");
+        settings.distance.setIntegerValue(0);
+        check(p.entity.distance()==0 && p.block.distance()==0,"disabled preview");
+        settings.distance.setIntegerValue(16);
+        check(p.entity.distance()==16 && p.block.distance()==0,"upper bound follows draft");
+        check(mc.font.width(p.entity.getFormattedDisplayValue())<p.entity.slider.getWidth()-4,"slider label fits");
+        settings.distance.setIntegerValue(5);
+        p.block.setValueRelative(a);
+        p.entity.setValueRelative(b);
+        check(VeilReach.settings().values().visionDistance==5,"simulation must not change gameplay");
+        System.out.println("INDEPENDENT PREVIEW PASS "+(settings.width<492?"compact":"wide"));
     }
     public static void preview(Minecraft mc,int mode) {
         var p=settings.preview;
-        var target=mode==1?p.block:p.entity;
-        click(mc,target.state.getX()+8,target.state.getY()+8);
-        target.setValueRelative(.2);
-        settings.enabled.setBooleanValue(false);
+        switch (mode) {
+            case 1 -> {stateClick(mc,p.block);slide(mc,p.block,.2);slide(mc,p.entity,.8);}
+            case 2 -> {stateClick(mc,p.entity);slide(mc,p.entity,.4);}
+            case 3 -> {stateClick(mc,p.block);stateClick(mc,p.entity);slide(mc,p.block,.8);slide(mc,p.entity,.2);}
+            case 4 -> {stateClick(mc,p.block);stateClick(mc,p.entity);slide(mc,p.block,.5);}
+            default -> throw new AssertionError("preview step");
+        }
+        check(p.entity.mode==mode-1 && p.block.mode==(mode==3?0:1),"simultaneous readiness");
         check(VeilReach.settings().enabled(),"live preview must not change play");
     }
+    public static void indicator(int index) {
+        var p=settings.preview;
+        settings.mode.setOptionListValue(SettingsScreen.Indicator.values()[index]);
+        check(settings.readDraft().indicatorMode.equals(SettingsScreen.Indicator.values()[index].name()),"indicator draft");
+        check(p.entity.mode==1 && p.block.mode==1,"indicator change preserves readiness");
+    }
     public static void narrow(Minecraft mc,boolean narrow) {
+        var p=settings.preview;
+        var a=p.block.getValueRelative();
+        var b=p.entity.getValueRelative();
         mc.options.guiScale().set(narrow?3:2);
         mc.resizeGui();
         check((settings.width<492)==narrow,"window layout at scale "+mc.options.guiScale().get());
+        check(p.block.mode==1 && p.entity.mode==3 && p.block.getValueRelative()==a && p.entity.getValueRelative()==b,
+            "resize preserves both previews");
+        exercisePreview(mc);
     }
     private static net.minecraft.client.input.MouseButtonEvent mouse(double x,double y) {
         return new net.minecraft.client.input.MouseButtonEvent(x,y,new net.minecraft.client.input.MouseButtonInfo(1,0));
@@ -262,6 +315,7 @@ public final class GuiTests {
         settings.dialog(false);
         dialog=(AllowlistDialog)mc.gui.screen();
         check(before.equals(dialog.selected),"pack reload changed selection");
+        check(settings.preview.block.getValueRelative()==.1 && settings.preview.entity.getValueRelative()==.4,"preview preserved on reload");
         dialog.accept();
     }
     public static void checkPack(Minecraft mc) {
@@ -283,6 +337,8 @@ public final class GuiTests {
         var stored=Settings.load(mc.gameDirectory.toPath().resolve("config/veilreach.properties")).values();
         check(stored.dwellMs==475 && stored.nearColor.equals("#1122FF"),"saved settings");
         var reopened=new SettingsScreen(null);
+        check(reopened.preview.block.mode==0 && reopened.preview.entity.mode==0 &&
+            reopened.preview.block.getValueRelative()==.4 && reopened.preview.entity.getValueRelative()==.4,"preview is temporary");
         check(reopened.delay.getIntegerValue()==475 && reopened.near.getStringValue().equals("#1122FF"),"reopen");
         mc.gui.setScreen(reopened);
         reopened.enabled.setBooleanValue(false);
