@@ -76,8 +76,10 @@ public final class GuiTests {
         settings.distance.setIntegerValue(5);
     }
     public static void preview(Minecraft mc,int mode) {
-        while (settings.preview.mode!=mode) settings.preview.cycle();
-        settings.preview.setValueRelative(mode==0?.4:.2);
+        var p=settings.preview;
+        var target=mode==1?p.block:p.entity;
+        click(mc,target.state.getX()+8,target.state.getY()+8);
+        target.setValueRelative(.2);
         settings.enabled.setBooleanValue(false);
         check(VeilReach.settings().enabled(),"live preview must not change play");
     }
@@ -253,7 +255,7 @@ public final class GuiTests {
         before=Set.copyOf(dialog.selected);
         dialog.accept();
         settings.nearModel.setIntegerValue(17);
-        settings.preview.setValueRelative(.1);
+        settings.preview.block.setValueRelative(.1);
     }
     public static void showPack(Minecraft mc) {
         mc.gui.setScreen(settings);
