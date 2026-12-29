@@ -19,6 +19,7 @@ final class AllowlistDialog extends GuiDialogBase {
     List<Row> rows;
     final Set<String> selected=new LinkedHashSet<>();
     GuiTextFieldGeneric search;
+    private final Map<Object,net.minecraft.world.item.ItemStack> icons=new IdentityHashMap<>();
     String query="";
     int offset, top, count;
 
@@ -126,6 +127,11 @@ final class AllowlistDialog extends GuiDialogBase {
             boolean on=selected.contains(row.id);
             g.outline(x+4,y+7,12,12,on?0xff9be4ff:0xff999999);
             if (on) g.fill(x+7,y+10,x+13,y+16,0xff63cfff);
+            if (row.entry instanceof net.minecraft.world.level.block.Block b) {
+                var stack=icons.computeIfAbsent(b,key->b.asItem().getDefaultInstance());
+                if (!stack.isEmpty()) g.item(stack,x+23,y+5);
+                else g.centeredText(font,"–",x+31,y+9,0xff999999);
+            }
             int left=x+46;
             g.text(font,font.plainSubstrByWidth(row.text,right-left-5),left,y+3,on?-1:0xffcccccc);
             g.text(font,font.plainSubstrByWidth(row.id,right-left-5),left,y+14,0xff9ca7b4);
