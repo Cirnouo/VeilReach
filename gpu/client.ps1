@@ -7,7 +7,7 @@ if ($Stack) {
 }
 $packs = '["vanilla"]'
 if ($Pack) {
-    New-Item -ItemType Directory -Path "$Run/resourcepacks" | Out-Null
+    New-Item -ItemType Directory -Path "$Run/resourcepacks" -Force | Out-Null
     Copy-Item -LiteralPath $Pack -Destination "$Run/resourcepacks/test.zip"
     $packs = '["vanilla","file/test.zip"]'
 }
