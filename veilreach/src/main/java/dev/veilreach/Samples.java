@@ -31,7 +31,7 @@ final class Samples {
             models=current;
         }
         if (failed.contains(type)) return null;
-        if (type==EntityTypes.LIGHTNING_BOLT || type==EntityTypes.MARKER || type==EntityTypes.INTERACTION || type==EntityTypes.AREA_EFFECT_CLOUD
+        if (type==EntityTypes.PAINTING || type==EntityTypes.LIGHTNING_BOLT || type==EntityTypes.MARKER || type==EntityTypes.INTERACTION || type==EntityTypes.AREA_EFFECT_CLOUD
                 || type==EntityTypes.BLOCK_DISPLAY || type==EntityTypes.TEXT_DISPLAY || type==EntityTypes.ITEM_DISPLAY)
             return null;
         try {
@@ -55,12 +55,6 @@ final class Samples {
                 state=menu(type);
             }
             if (state==null) return null;
-            if (state instanceof PaintingRenderState painting && painting.variant==null) {
-                painting.variant=new net.minecraft.world.entity.decoration.painting.PaintingVariant(1,1,
-                    Identifier.withDefaultNamespace("kebab"),Optional.empty(),Optional.empty());
-                painting.direction=net.minecraft.core.Direction.SOUTH;
-                painting.lightCoordsPerBlock=new int[]{LightCoordsUtil.FULL_BRIGHT};
-            }
             if (state instanceof ItemEntityRenderState item && item.item.isEmpty()) {
                 if (mc.level==null) return null; // Item components are bound only after joining.
                 mc.getItemModelResolver().updateForTopItem(item.item,net.minecraft.world.item.Items.DIAMOND.getDefaultInstance(),

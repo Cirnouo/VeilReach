@@ -5,6 +5,11 @@ import fi.dy.masa.malilib.gui.GuiTextFieldGeneric;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.render.GuiContext;
 import java.util.*;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.decoration.painting.PaintingVariants;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -170,6 +175,15 @@ final class AllowlistDialog extends GuiDialogBase {
         String total=label("selected",selected.size());
         g.text(font,total,dialogLeft+dialogWidth-font.width(total)-9,dialogTop+8,0xff98e0ff);
     }
+    // A GUI painting has no supporting blocks. World renderers may defer reading those
+    // positions until after submission, even on the title screen where no level exists.
+    private boolean drawPainting(GuiGraphicsExtractor g,int x,int y) {
+        var atlas=minecraft.getAtlasManager().getAtlasOrThrow(AtlasIds.PAINTINGS);
+        var sprite=atlas.getSprite(PaintingVariants.KEBAB.identifier());
+        if (sprite==atlas.missingSprite()) return false;
+        g.blitSprite(RenderPipelines.GUI_TEXTURED,sprite,x,y,20,20);
+        return true;
+    }
     @Override public void drawContents(GuiContext ctx,int mx,int my,float tick) {
         filter();
         var g=ctx.getGuiGraphics();
@@ -204,6 +218,8 @@ final class AllowlistDialog extends GuiDialogBase {
                         missing=true;
                     }
                 }
+            } else if (row.entry==EntityTypes.PAINTING) {
+                missing=!drawPainting(g,x+21,y+3);
             } else {
                 Object model=switch (row.id) {
                     case "minecraft:falling_block" -> Miniatures.block(net.minecraft.world.level.block.Blocks.SAND);
