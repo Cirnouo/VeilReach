@@ -25,6 +25,18 @@ final class AllowlistDialog extends GuiDialogBase {
     private net.minecraft.locale.Language language;
     String query="";
     int offset, top, count;
+    private double grip=-1;
+    private int trackX() { return dialogLeft+dialogWidth-12; }
+    private int trackHeight() { return count*ROW; }
+    private int maxOffset() { return Math.max(0,rows.size()-count); }
+    private int thumbHeight() { return Math.max(14,trackHeight()*count/Math.max(count,rows.size())); }
+    private int thumbY() {
+        return top+(int)Math.round((double)offset*(trackHeight()-thumbHeight())/Math.max(1,maxOffset()));
+    }
+    private void dragTo(double mouseY) {
+        double fraction=(mouseY-top-grip)/Math.max(1,trackHeight()-thumbHeight());
+        offset=(int)Math.round(Math.clamp(fraction,0,1)*maxOffset());
+    }
 
     AllowlistDialog(SettingsScreen owner, boolean entities) {
         this.owner=owner;
@@ -58,6 +70,7 @@ final class AllowlistDialog extends GuiDialogBase {
         addButton(new ButtonGeneric(x,dialogTop+dialogHeight-25,w,19,label(key)),(b,k)->action.run());
     }
     @Override public void initGui() {
+        grip=-1;
         super.initGui();
         setWidthAndHeight(Math.min(410,width-12),Math.min(400,height-10));
         centerOnScreen();
@@ -88,6 +101,7 @@ final class AllowlistDialog extends GuiDialogBase {
         boolean changed=language!=net.minecraft.locale.Language.getInstance();
         if (changed) loadRows();
         if (!changed && input.equals(query)) return;
+        grip=-1;
         query=input;
         String lower=input.strip().toLowerCase(Locale.ROOT);
         rows=lower.isEmpty()?all:all.stream().filter(row->row.text.toLowerCase(Locale.ROOT).contains(lower)
@@ -99,13 +113,21 @@ final class AllowlistDialog extends GuiDialogBase {
         return super.onKeyTyped(input);
     }
     @Override public boolean onMouseScrolled(double x,double y,double horizontal,double amount) {
+        if (grip>=0) return true;
         offset=Math.clamp(offset-(int)Math.signum(amount)*Math.min(3,count),0,Math.max(0,rows.size()-count));
         return true;
     }
     @Override public boolean onMouseClicked(MouseButtonEvent event,boolean twice) {
-        if (super.onMouseClicked(event,twice)) return true;
         filter();
-        if (event.input()==1 && event.x()>=dialogLeft+5 && event.x()<dialogLeft+dialogWidth-5
+        if (event.input()==1 && maxOffset()>0 && event.x()>=trackX() && event.x()<dialogLeft+dialogWidth
+                && event.y()>=top && event.y()<top+trackHeight()) {
+            double local=event.y()-thumbY();
+            grip=local>=0 && local<thumbHeight() ? local : thumbHeight()/2.0;
+            dragTo(event.y());
+            return true;
+        }
+        if (super.onMouseClicked(event,twice)) return true;
+        if (event.input()==1 && event.x()>=dialogLeft+5 && event.x()<trackX()-1
                 && event.y()>=top && event.y()<top+count*ROW) {
             int row=offset+((int)event.y()-top)/ROW;
             if (row<rows.size()) {
@@ -115,6 +137,18 @@ final class AllowlistDialog extends GuiDialogBase {
             return true;
         }
         return false;
+    }
+    @Override public boolean onMouseDragged(MouseButtonEvent event,double dx,double dy) {
+        if (grip<0 || event.input()!=1) return super.onMouseDragged(event,dx,dy);
+        dragTo(event.y());
+        return true;
+    }
+    @Override public boolean onMouseReleased(MouseButtonEvent event) {
+        if (event.input()==1 && grip>=0) {
+            grip=-1;
+            return true;
+        }
+        return super.onMouseReleased(event);
     }
     @Override protected void drawScreenBackground(GuiContext ctx,int mx,int my) {
         var g=ctx.getGuiGraphics();
@@ -133,7 +167,7 @@ final class AllowlistDialog extends GuiDialogBase {
     @Override public void drawContents(GuiContext ctx,int mx,int my,float tick) {
         filter();
         var g=ctx.getGuiGraphics();
-        int x=dialogLeft+6, right=dialogLeft+dialogWidth-9;
+        int x=dialogLeft+6, right=trackX()-1;
         if (rows.isEmpty()) g.centeredText(font,label("empty"),width/2,top+12,0xffcccccc);
         var current=minecraft.getModelManager().getBlockModelSet();
         if (current!=iconModels) {icons.clear();iconModels=current;}
@@ -180,9 +214,10 @@ final class AllowlistDialog extends GuiDialogBase {
         }
         Miniatures.show(x+19,top,24,count*ROW,cells);
         if (rows.size()>count) {
-            int h=ROW*count, thumb=Math.max(8,h*count/rows.size());
-            int y=top+offset*(h-thumb)/(rows.size()-count);
-            g.fill(right+2,y,right+5,y+thumb,0xffbebebe);
+            int bar=trackX(), y=thumbY();
+            boolean over=mx>=bar && mx<dialogLeft+dialogWidth && my>=y && my<y+thumbHeight();
+            g.fill(bar+1,top,bar+9,top+trackHeight(),0xff0c0e11);
+            g.fill(bar+2,y,bar+8,y+thumbHeight(),grip>=0?0xff63cfff:over?0xffe7f4ff:0xffbfc3ca);
         }
     }
 }

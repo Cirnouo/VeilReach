@@ -23,6 +23,10 @@ Changes are grouped according to Keep a Changelog.
 - Display range is independent of native reach. A selected front target keeps priority.
 - Preview rendering skips off-screen blocks. The model pass remains visible even with fully transparent outlines.
 
+### Fixed
+
+- Recover localized picker labels hidden by blank resource pack translations. Both allowlists now support thumb dragging and track clicks.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added

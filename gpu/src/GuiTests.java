@@ -44,9 +44,39 @@ public final class GuiTests {
         mc.resizeGui();
         check((settings.width<492)==narrow,"window layout at scale "+mc.options.guiScale().get());
     }
+    private static net.minecraft.client.input.MouseButtonEvent mouse(double x,double y) {
+        return new net.minecraft.client.input.MouseButtonEvent(x,y,new net.minecraft.client.input.MouseButtonInfo(1,0));
+    }
+    private static void dragList() {
+        int x=dialog.width/2+Math.min(410,dialog.width-12)/2-6;
+        int y=dialog.top, bottom=y+dialog.count*AllowlistDialog.ROW;
+        int max=dialog.rows.size()-dialog.count;
+        var selection=Set.copyOf(dialog.selected);
+        check(max>0 && dialog.offset==0,"long list initially at top");
+        dialog.mouseClicked(mouse(x,y+5),false);
+        dialog.mouseDragged(mouse(x-20,y+50),-20,45);
+        check(dialog.offset>0 && dialog.offset<max,"drag tracks pointer beyond the thumb");
+        dialog.mouseDragged(mouse(x-20,bottom+12),0,bottom-y-38);
+        check(dialog.offset==max,"drag reaches last row");
+        dialog.mouseReleased(mouse(x-20,bottom+12));
+        dialog.mouseDragged(mouse(x,y),20,y-bottom-12);
+        check(dialog.offset==max,"release ends drag");
+        dialog.mouseClicked(mouse(x,bottom-4),false);
+        dialog.mouseDragged(mouse(x,y-15),0,y-bottom-11);
+        dialog.mouseReleased(mouse(x,y-15));
+        check(dialog.offset==0 && selection.equals(dialog.selected),"drag to top without toggling rows");
+        dialog.mouseClicked(mouse(x,(y+bottom)/2),false);
+        dialog.mouseReleased(mouse(x,(y+bottom)/2));
+        check(Math.abs(dialog.offset-max/2)<=1,"jump using scrollbar track");
+        dialog.mouseClicked(mouse(x,y+1),false);
+        dialog.mouseReleased(mouse(x,y+1));
+        check(dialog.offset==0 && selection.equals(dialog.selected),"click track to top");
+        System.out.println("DRAG PASS "+(dialog.entities?"entities":"blocks"));
+    }
     public static void blocks(Minecraft mc) {
         settings.dialog(false);
         dialog=(AllowlistDialog)mc.gui.screen();
+        dragList();
         int total=dialog.selected.size();
         dialog.search.setValueWrapper("xyz_no_match_123");
         dialog.filter();
@@ -86,6 +116,7 @@ public final class GuiTests {
         dialog.filter();
         long masked=dialog.all.stream().filter(r->((net.minecraft.world.entity.EntityType<?>)r.entry()).getDescription().getString().isBlank()).count();
         System.out.println("NAME CHECK PASS masked="+masked+" restored="+cart.text());
+        dragList();
         var samples=new Samples();
         for (var type:List.of(net.minecraft.world.entity.EntityTypes.CREEPER, net.minecraft.world.entity.EntityTypes.ZOMBIE,
             net.minecraft.world.entity.EntityTypes.COW, net.minecraft.world.entity.EntityTypes.SHEEP,
