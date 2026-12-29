@@ -119,6 +119,14 @@ public final class SettingsScreen extends GuiConfigsBase {
         return super.onMouseClicked(click,twice);
     }
 
+    @Override public boolean onMouseScrolled(double x,double y,double horizontal,double vertical) {
+        // The native dropdown updates its scroll bar but reports the event as unhandled.
+        if (modSwitchWidget!=null && modSwitchWidget.isMouseOver((int)x,(int)y)) {
+            modSwitchWidget.onMouseScrolled(x,y,horizontal,vertical);
+            return true;
+        }
+        return super.onMouseScrolled(x,y,horizontal,vertical);
+    }
     @Override protected void drawHoveredWidget(fi.dy.masa.malilib.render.GuiContext ctx,int mx,int my) {
         super.drawHoveredWidget(ctx,mx,my);
         // Keep the menu above the slider and list even when the pointer leaves the dropdown.

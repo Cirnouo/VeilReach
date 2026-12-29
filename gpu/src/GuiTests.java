@@ -49,6 +49,8 @@ public final class GuiTests {
         click(mc,mc.gui.screen().width-90,14);
     }
     public static void leaveMod(Minecraft mc) {
+        var page=(SettingsScreen)mc.gui.screen();
+        check(page.onMouseScrolled(page.width-90,49,0,-1),"menu consumes scroll over preview");
         selectMod(mc,"malilib");
         check(mc.gui.screen() instanceof fi.dy.masa.malilib.MaLiLibConfigGui,"open MaLiLib from compact VeilReach");
         mc.options.guiScale().set(2);
@@ -121,9 +123,11 @@ public final class GuiTests {
         System.out.println("DRAG PASS "+(dialog.entities?"entities":"blocks"));
     }
     public static void blocks(Minecraft mc) {
-        if (mc.gui.screen()==dialog) mc.gui.setScreen(settings);
+        if (mc.gui.screen()==dialog) dialog.onKeyTyped(new net.minecraft.client.input.KeyEvent(41,0,0));
+        check(mc.gui.screen()==settings,"return to settings before opening blocks");
         click(mc,30,settings.height-17);
         dialog=(AllowlistDialog)mc.gui.screen();
+        check(!dialog.entities,"block picker button");
         dragList();
         int total=dialog.selected.size();
         dialog.search.setValueWrapper("xyz_no_match_123");

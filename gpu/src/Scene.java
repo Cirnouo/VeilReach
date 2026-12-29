@@ -91,9 +91,9 @@ public class Scene {
         }
         if (state==109) {
             snap(mc,"compact-switcher");
-            state=110;next=ms+330;return;
+            state=310;next=ms+330;return;
         }
-        if (state==110 && pics>=5) {
+        if (state==310 && pics>=5) {
             dev.veilreach.GuiTests.leaveMod(mc);
             pics=0;
             state=1;
