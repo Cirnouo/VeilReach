@@ -16,6 +16,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class LevelRendererMixin {
     @Shadow @Final private SubmitNodeStorage submitNodeStorage;
 
+    @Shadow @Final private LevelRenderState levelRenderState;
+
+    // Vanilla only schedules the top layer for gizmos. Model-only settings have none.
+    @Inject(method = "frameHasAlwaysOnTopGizmos", at = @At("HEAD"), cancellable = true)
+    private void veilreach$includeModels(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        if (ModelLayer.of(levelRenderState).hasModels()) cir.setReturnValue(true);
+    }
+
     @Inject(method = "submitFeatures", at = @At("TAIL"))
     private void veilreach$submitModels(LevelRenderState frame, SubmitNodeCollector collector,
                                        boolean renderOutline, CallbackInfo ci) {

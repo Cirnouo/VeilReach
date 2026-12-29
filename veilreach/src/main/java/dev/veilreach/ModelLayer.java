@@ -45,6 +45,7 @@ public final class ModelLayer implements VeilReach.TextureSink {
     private final List<Entry> entries = new ArrayList<>();
     private final List<Actor> actors = new ArrayList<>();
 
+    public boolean hasModels() { return !entries.isEmpty() || !actors.isEmpty(); }
     public void clear() { entries.clear(); actors.clear(); }
 
     private static boolean hasFaces(List<BlockStateModelPart> parts) {
