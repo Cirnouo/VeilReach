@@ -76,63 +76,49 @@ public final class GuiTests {
         settings.distance.setIntegerValue(5);
         exercisePreview(mc);
     }
-    private static void stateClick(Minecraft mc,Preview.Controls c) {
-        click(mc,c.state.getX()+c.state.getWidth()/2,c.state.getY()+8);
+    private static void stateClick(Minecraft mc) {
+        var b=settings.preview.state;
+        click(mc,b.getX()+b.getWidth()/2,b.getY()+8);
     }
-    private static void slide(Minecraft mc,Preview.Controls c,double fraction) {
-        var slider=c.slider;
+    private static void slide(Minecraft mc,double fraction) {
+        var slider=settings.preview.slider;
         click(mc,slider.getX()+4+(int)Math.round(fraction*(slider.getWidth()-12)),slider.getY()+9);
-        check(Math.abs(c.getValueRelative()-fraction)<.015,"preview slider tracks click");
+        check(Math.abs(settings.preview.getValueRelative()-fraction)<.015,"preview slider tracks click");
     }
     private static void exercisePreview(Minecraft mc) {
         var p=settings.preview;
-        double a=p.block.getValueRelative(), b=p.entity.getValueRelative();
-        int block=p.block.mode, entity=p.entity.mode;
-        for (int i=0;i<2;i++) {
-            for (int j=0;j<4;j++) {
-                stateClick(mc,p.entity);
-                check(p.entity.mode==(entity+j+1)%4 && p.block.mode==(block+i)%2,"entity button isolated");
-                check(mc.font.width(SettingsScreen.label(List.of("normal","attackOnly","useOnly","both").get(p.entity.mode)))<p.entity.state.getWidth()-4,"entity label fits");
-            }
-            stateClick(mc,p.block);
-            check(p.entity.mode==entity && p.block.mode==(block+i+1)%2,"block button isolated");
+        double fraction=p.getValueRelative();
+        int initial=p.mask;
+        for(int i=1;i<=4;i++) {
+            stateClick(mc);
+            check(p.mask==(initial+i)%4 && p.getValueRelative()==fraction,"four shared preview states");
         }
-        slide(mc,p.block,0);
-        check(p.entity.getValueRelative()==b,"block slider isolated");
-        slide(mc,p.entity,1);
-        check(p.block.distance()==0 && p.entity.distance()==5,"entity slider isolated");
+        slide(mc,0);
+        check(p.distance()==0,"near limit");
+        slide(mc,1);
+        check(p.distance()==5 && p.mask==initial,"slider keeps readiness");
         settings.distance.setIntegerValue(0);
-        check(p.entity.distance()==0 && p.block.distance()==0,"disabled preview");
+        check(p.distance()==0,"disabled preview");
         settings.distance.setIntegerValue(16);
-        check(p.entity.distance()==16 && p.block.distance()==0,"upper bound follows draft");
-        check(mc.font.width(p.entity.getFormattedDisplayValue())<p.entity.slider.getWidth()-4,"slider label fits");
+        check(p.distance()==16 && mc.font.width(p.getFormattedDisplayValue())<p.slider.getWidth()-4,"maximum label");
         settings.distance.setIntegerValue(5);
-        p.block.setValueRelative(a);
-        p.entity.setValueRelative(b);
+        p.setValueRelative(fraction);
         check(VeilReach.settings().values().visionDistance==5,"simulation must not change gameplay");
-        System.out.println("INDEPENDENT PREVIEW PASS "+(settings.width<492?"compact":"wide"));
+        System.out.println("SHARED PREVIEW PASS "+(settings.width<492?"compact":"wide"));
     }
     public static void preview(Minecraft mc,int mode) {
-        var p=settings.preview;
-        switch (mode) {
-            case 1 -> {stateClick(mc,p.block);slide(mc,p.block,.2);slide(mc,p.entity,.8);}
-            case 2 -> {stateClick(mc,p.entity);slide(mc,p.entity,.4);}
-            case 3 -> {stateClick(mc,p.block);stateClick(mc,p.entity);slide(mc,p.block,.8);slide(mc,p.entity,.2);}
-            case 4 -> {stateClick(mc,p.block);stateClick(mc,p.entity);slide(mc,p.block,.5);}
-            default -> throw new AssertionError("preview step");
-        }
-        check(p.entity.mode==mode-1 && p.block.mode==(mode==3?0:1),"simultaneous readiness");
+        if(mode==1) slide(mc,.2);
+        else stateClick(mc);
+        check(settings.preview.mask==mode-1,"shared preview order");
         check(VeilReach.settings().enabled(),"live preview must not change play");
     }
     public static void narrow(Minecraft mc,boolean narrow) {
         var p=settings.preview;
-        var a=p.block.getValueRelative();
-        var b=p.entity.getValueRelative();
+        var fraction=p.getValueRelative();
         mc.options.guiScale().set(narrow?3:2);
         mc.resizeGui();
         check((settings.width<492)==narrow,"window layout at scale "+mc.options.guiScale().get());
-        check(p.block.mode==1 && p.entity.mode==3 && p.block.getValueRelative()==a && p.entity.getValueRelative()==b,
-            "resize preserves both previews");
+        check(p.mask==3 && p.getValueRelative()==fraction,"resize preserves preview");
         exercisePreview(mc);
     }
     private static net.minecraft.client.input.MouseButtonEvent mouse(double x,double y) {
@@ -302,14 +288,14 @@ public final class GuiTests {
         before=Set.copyOf(dialog.selected);
         dialog.accept();
         settings.nearModel.setIntegerValue(17);
-        settings.preview.block.setValueRelative(.1);
+        settings.preview.setValueRelative(.1);
     }
     public static void showPack(Minecraft mc) {
         mc.gui.setScreen(settings);
         settings.dialog(false);
         dialog=(AllowlistDialog)mc.gui.screen();
         check(before.equals(dialog.selected),"pack reload changed selection");
-        check(settings.preview.block.getValueRelative()==.1 && settings.preview.entity.getValueRelative()==.4,"preview preserved on reload");
+        check(settings.preview.getValueRelative()==.1,"preview preserved on reload");
         dialog.accept();
     }
     public static void checkPack(Minecraft mc) {
@@ -331,8 +317,7 @@ public final class GuiTests {
         var stored=Settings.load(mc.gameDirectory.toPath().resolve("config/veilreach.properties")).values();
         check(stored.dwellMs==475 && stored.nearColor.equals("#1122FF"),"saved settings");
         var reopened=new SettingsScreen(null);
-        check(reopened.preview.block.mode==0 && reopened.preview.entity.mode==0 &&
-            reopened.preview.block.getValueRelative()==.4 && reopened.preview.entity.getValueRelative()==.4,"preview is temporary");
+        check(reopened.preview.mask==0 && reopened.preview.getValueRelative()==.4,"preview is temporary");
         check(reopened.delay.getIntegerValue()==475 && reopened.near.getStringValue().equals("#1122FF"),"reopen");
         mc.gui.setScreen(reopened);
         reopened.enabled.setBooleanValue(false);

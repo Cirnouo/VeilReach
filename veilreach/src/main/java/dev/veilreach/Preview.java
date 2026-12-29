@@ -11,53 +11,35 @@ import net.minecraft.world.level.block.Blocks;
 import static dev.veilreach.SettingsScreen.label;
 
 /** Local illustration only. Does not alter either focus timer or the world. */
-final class Preview {
+final class Preview implements ISliderCallback {
+    private static final String[] MODES={"normal","attackOnly","useOnly","both"};
     private final SettingsScreen page;
     private final Samples samples=new Samples();
-    final Controls block=new Controls("previewBlock","normal","blockReady");
-    final Controls entity=new Controls("previewEntity","normal","attackOnly","useOnly","both");
     private int x,y,w,h;
     private boolean compact;
+    private double fraction=.4;
+    int mask;
+    WidgetSlider slider;
+    ButtonGeneric state;
 
     Preview(SettingsScreen page) { this.page=page; }
-
-    // Only widgets are replaced on resize. Each target retains its own draft and slider.
-    final class Controls implements ISliderCallback {
-        private final String title;
-        private final String[] modes;
-        private double fraction=.4;
-        int mode;
-        WidgetSlider slider;
-        ButtonGeneric state;
-
-        Controls(String title,String... modes) {this.title=title;this.modes=modes;}
-        public int getMaxSteps() {return 100;}
-        public double getValueRelative() {return fraction;}
-        public void setValueRelative(double t) {fraction=Math.clamp(t,0,1);}
-        double distance() {return fraction*page.distance.getIntegerValue();}
-        public String getFormattedDisplayValue() {
-            return label("simulate",String.format(Locale.ROOT,"%.1f",distance()));
-        }
-        void init(int left,int top,int width) {
-            slider=new WidgetSlider(left,top,width,20,this);
-            page.addWidget(slider);
-            state=page.addButton(new ButtonGeneric(left,top+22,width,19,label(modes[mode])),(b,key)->{
-                mode=Math.floorMod(mode+(key==3?-1:1),modes.length);
-                b.setDisplayString(label(modes[mode]));
-            });
-        }
-        void heading(GuiGraphicsExtractor g) {
-            g.centeredText(Minecraft.getInstance().font,label(title),slider.getX()+slider.getWidth()/2,
-                slider.getY()-12,0xffd9e9ff);
-        }
+    public int getMaxSteps() {return 100;}
+    public double getValueRelative() {return fraction;}
+    public void setValueRelative(double t) {fraction=Math.clamp(t,0,1);}
+    double distance() {return fraction*page.distance.getIntegerValue();}
+    public String getFormattedDisplayValue() {
+        return label("simulate",String.format(Locale.ROOT,"%.1f",distance()));
     }
-
     void init(int x,int y,int w,int h,boolean compact) {
         this.x=x;this.y=y;this.w=w;this.h=h;this.compact=compact;
-        int width=compact?w/4-8:(w-16)/2;
-        int top=compact?y+h/2-14:y+h-47;
-        block.init(compact?x+w/4+2:x+6,top,width);
-        entity.init(x+w-6-width,top,width);
+        int width=compact?w/2-12:w-12;
+        int left=x+w-width-6, top=compact?y+(h-42)/2:y+h-47;
+        slider=new WidgetSlider(left,top,width,20,this);
+        page.addWidget(slider);
+        state=page.addButton(new ButtonGeneric(left,top+22,width,19,label(MODES[mask])),(b,key)->{
+            mask=Math.floorMod(mask+(key==3?-1:1),MODES.length);
+            b.setDisplayString(label(MODES[mask]));
+        });
     }
     // A projected cube fills its cell vertically. The player fills about 86% of it.
     record Scale(int block,int player) {}
@@ -69,7 +51,7 @@ final class Preview {
         var mc=Minecraft.getInstance();
         var p=page.readDraft();
         var settings=new Settings(p);
-        int top=y+(compact?1:21),bottom=y+h-(compact?1:65);
+        int top=y+(compact?1:21),bottom=y+h-(compact?1:53);
         int available=bottom-top;
         int mid=top+available/2;
         var size=scale(compact?w/2:w,available);
@@ -80,47 +62,29 @@ final class Preview {
         g.fill(x,y,x+w,y+h,0xc412151b);
         g.outline(x,y,w,h,0xff565d69);
         if (!compact) g.centeredText(mc.font,label("preview"),x+w/2,y+8,0xffd9e9ff);
-        g.fill(x+w/2,compact?y+4:bottom+4,x+w/2+1,y+h-4,0xff474f5b);
-        block.heading(g);
-        entity.heading(g);
-        int a=compact?w/8:w*26/100, b=compact?w/2+w/8:w*73/100;
+        int view=compact?w/2:w;
+        int a=view*26/100,b=view*73/100;
         if (p.visionDistance==0 || size.block()<10) {
-            if (compact) {
-                g.centeredText(mc.font,label("previewOff"),x+a,y+h/2-4,0xffffca62);
-                g.centeredText(mc.font,label("previewOff"),x+b,y+h/2-4,0xffffca62);
-            } else g.centeredText(mc.font,label("zero"),x+w/2,mid-4,0xffffca62);
+            g.centeredText(mc.font,label("zero"),x+view/2,mid-4,0xffffca62);
             return;
         }
-        if (compact) {
-            wall(g,x+1,x+w/4-2,top,bottom);
-            wall(g,x+w/2+2,x+w/2+w/4-2,top,bottom);
-        } else wall(g,x+1,x+w-1,top,bottom);
-
-        double blockDistance=block.distance(),entityDistance=entity.distance();
-        int boxAlpha=Outline.textureAlpha(settings,blockDistance,p.visionDistance);
-        int mobAlpha=Outline.textureAlpha(settings,entityDistance,p.visionDistance);
-        if (mc.gui.screen()==page) {
+        wall(g,x+1,x+view-1,top,bottom);
+        double distance=distance();
+        int alpha=Outline.textureAlpha(settings,distance,p.visionDistance);
+        if (mc.gui.screen()==page && alpha!=0) {
             var cells=new ArrayList<Miniatures.Cell>(2);
-            if (boxAlpha!=0) {
-                var table=Miniatures.block(Blocks.CRAFTING_TABLE);
-                if (table!=null) cells.add(new Miniatures.Cell(a,mid-top,size.block(),table,boxAlpha));
-            }
-            if (mobAlpha!=0) {
-                var player=samples.state(EntityTypes.PLAYER);
-                if (player!=null) cells.add(new Miniatures.Cell(b,entityY-top,playerSize,player,mobAlpha));
-            }
-            Miniatures.show(x,top,w,bottom-top,cells);
+            var table=Miniatures.block(Blocks.CRAFTING_TABLE);
+            var player=samples.state(EntityTypes.PLAYER);
+            if (table!=null) cells.add(new Miniatures.Cell(a,mid-top,size.block(),table,alpha));
+            if (player!=null) cells.add(new Miniatures.Cell(b,entityY-top,playerSize,player,alpha));
+            Miniatures.show(x,top,view,bottom-top,cells);
         }
-        var box=Outline.style(settings,blockDistance,p.visionDistance,block.mode);
+        // A block accepts use only. An entity can be ready for either button.
+        var box=Outline.style(settings,distance,p.visionDistance,(mask&Cue.USE)!=0?1:0);
+        var mob=Outline.style(settings,distance,p.visionDistance,mask!=0?1:0);
         cage(g,x+a,mid,size.block(),box,false);
-        drawEntity(g,settings,entityDistance,entity.mode,x+b,entityY,playerSize,Math.min(bottom-13,entityY+playerSize/2+3));
-    }
-
-    static void drawEntity(GuiGraphicsExtractor g,Settings settings,double distance,int mask,int cx,int cy,int size,int hintY) {
-        var p=settings.values();
-        var mob=Outline.style(settings,distance,p.visionDistance,mask==0?0:1);
-        cage(g,cx,cy,size,mob,true);
-        Cue.draw(g,settings,mask,cx,hintY);
+        cage(g,x+b,entityY,playerSize,mob,true);
+        Cue.draw(g,settings,mask,x+b,Math.min(bottom-13,entityY+playerSize/2+3));
     }
 
     private static void wall(GuiGraphicsExtractor g,int left,int right,int top,int bottom) {
