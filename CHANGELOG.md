@@ -4,6 +4,8 @@ Changes are grouped according to Keep a Changelog.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-29
+
 ### Added
 
 - Simulate block and entity distances and readiness independently, including simultaneous locks in both preview layouts.
