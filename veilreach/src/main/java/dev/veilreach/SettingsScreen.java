@@ -90,10 +90,16 @@ public final class SettingsScreen extends GuiConfigsBase {
     }
     @Override public void initGui() {
         super.initGui();
+        button("blocks",width-170,4,78,()->dialog(false));
+        button("entities",width-87,4,79,()->dialog(true));
         button("cancel",width-162,height-26,74,()->closeGui(true));
         button("done",width-83,height-26,75,this::accept);
     }
 
+    void dialog(boolean entities) {
+        getListWidget().applyPendingModifications();
+        minecraft.gui.setScreen(new AllowlistDialog(this,entities));
+    }
     Preferences readDraft() {
         draft.enabled=enabled.getBooleanValue();
         draft.independentLocks=separate.getBooleanValue();

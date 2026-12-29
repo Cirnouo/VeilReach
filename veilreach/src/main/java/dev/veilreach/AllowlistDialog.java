@@ -1,0 +1,139 @@
+package dev.veilreach;
+
+import fi.dy.masa.malilib.gui.GuiDialogBase;
+import fi.dy.masa.malilib.gui.GuiTextFieldGeneric;
+import fi.dy.masa.malilib.gui.button.ButtonGeneric;
+import fi.dy.masa.malilib.render.GuiContext;
+import java.util.*;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
+import static dev.veilreach.SettingsScreen.label;
+
+final class AllowlistDialog extends GuiDialogBase {
+    record Row(String id,String text,Object entry,boolean initial) {}
+    static final int ROW=26;
+    final SettingsScreen owner;
+    final boolean entities;
+    final List<Row> all=new ArrayList<>();
+    List<Row> rows;
+    final Set<String> selected=new LinkedHashSet<>();
+    GuiTextFieldGeneric search;
+    String query="";
+    int offset, top, count;
+
+    AllowlistDialog(SettingsScreen owner, boolean entities) {
+        this.owner=owner;
+        setParent(owner);
+        this.entities=entities;
+        if (entities) BuiltInRegistries.ENTITY_TYPE.forEach(type -> all.add(new Row(
+            BuiltInRegistries.ENTITY_TYPE.getKey(type).toString(),type.getDescription().getString(),type,Allowlist.defaultEntity(type))));
+        else BuiltInRegistries.BLOCK.forEach(block -> all.add(new Row(
+            BuiltInRegistries.BLOCK.getKey(block).toString(),block.getName().getString(),block,Allowlist.defaultBlock(block))));
+        all.sort(Comparator.comparing(Row::text,String.CASE_INSENSITIVE_ORDER).thenComparing(Row::id));
+        var original=entities ? owner.draft.entities : owner.draft.blocks;
+        if (original==null) defaults(); else selected.addAll(original);
+        rows=all;
+    }
+    private void defaults() {
+        selected.clear();
+        for (Row row:all) if (row.initial) selected.add(row.id);
+    }
+    private void button(String key,int x,int w,Runnable action) {
+        addButton(new ButtonGeneric(x,dialogTop+dialogHeight-25,w,19,label(key)),(b,k)->action.run());
+    }
+    @Override public void initGui() {
+        super.initGui();
+        setWidthAndHeight(Math.min(410,width-12),Math.min(400,height-10));
+        centerOnScreen();
+        top=dialogTop+47;
+        count=Math.max(1,(dialogHeight-76)/ROW);
+        offset=Math.clamp(offset,0,Math.max(0,rows.size()-count));
+        search=new GuiTextFieldGeneric(dialogLeft+9,dialogTop+24,dialogWidth-18,17,font);
+        search.setHint(net.minecraft.network.chat.Component.literal(label("search")));
+        search.setValueWrapper(query);
+        addTextField(search,null);
+        search.setFocusedWrapper(true);
+        minecraft.textInputManager().startTextInput(this);
+        int w=(dialogWidth-24)/5;
+        button("all",dialogLeft+6,w,()->rows.forEach(r->selected.add(r.id)));
+        button("none",dialogLeft+9+w,w,()->rows.forEach(r->selected.remove(r.id)));
+        button("defaults",dialogLeft+12+2*w,w,this::defaults);
+        button("cancel",dialogLeft+15+3*w,w,()->closeGui(true));
+        button("done",dialogLeft+18+4*w,w,this::accept);
+    }
+    void accept() {
+        Set<String> value=new LinkedHashSet<>(selected);
+        if (entities) owner.draft.entities=value;
+        else owner.draft.blocks=value;
+        closeGui(true);
+    }
+    void filter() {
+        String input=search.getTextWrapper();
+        if (input.equals(query)) return;
+        query=input;
+        String lower=input.strip().toLowerCase(Locale.ROOT);
+        rows=lower.isEmpty()?all:all.stream().filter(row->row.text.toLowerCase(Locale.ROOT).contains(lower)
+            || row.id.contains(lower)).toList();
+        offset=0;
+    }
+    @Override public boolean onKeyTyped(KeyEvent input) {
+        if (input.key()==41) {closeGui(true);return true;}
+        return super.onKeyTyped(input);
+    }
+    @Override public boolean onMouseScrolled(double x,double y,double horizontal,double amount) {
+        offset=Math.clamp(offset-(int)Math.signum(amount)*Math.min(3,count),0,Math.max(0,rows.size()-count));
+        return true;
+    }
+    @Override public boolean onMouseClicked(MouseButtonEvent event,boolean twice) {
+        if (super.onMouseClicked(event,twice)) return true;
+        filter();
+        if (event.input()==1 && event.x()>=dialogLeft+5 && event.x()<dialogLeft+dialogWidth-5
+                && event.y()>=top && event.y()<top+count*ROW) {
+            int row=offset+((int)event.y()-top)/ROW;
+            if (row<rows.size()) {
+                String id=rows.get(row).id;
+                if (!selected.remove(id)) selected.add(id);
+            }
+            return true;
+        }
+        return false;
+    }
+    @Override protected void drawScreenBackground(GuiContext ctx,int mx,int my) {
+        var g=ctx.getGuiGraphics();
+        owner.extractRenderState(g,-100,-100,0);
+        g.fill(0,0,width,height,0xbb000000);
+        int x=dialogLeft,y=dialogTop;
+        g.fill(x,y,x+dialogWidth,y+dialogHeight,0xff17191d);
+        g.outline(x,y,dialogWidth,dialogHeight,0xff999999);
+    }
+    @Override protected void drawTitle(GuiContext ctx,int mx,int my,float tick) {
+        var g=ctx.getGuiGraphics();
+        g.text(font,label(entities?"entities":"blocks"),dialogLeft+8,dialogTop+8,-1);
+        String total=label("selected",selected.size());
+        g.text(font,total,dialogLeft+dialogWidth-font.width(total)-9,dialogTop+8,0xff98e0ff);
+    }
+    @Override public void drawContents(GuiContext ctx,int mx,int my,float tick) {
+        filter();
+        var g=ctx.getGuiGraphics();
+        int x=dialogLeft+6, right=dialogLeft+dialogWidth-9;
+        if (rows.isEmpty()) g.centeredText(font,label("empty"),width/2,top+12,0xffcccccc);
+        for (int i=0;i<count && i+offset<rows.size();i++) {
+            Row row=rows.get(offset+i);
+            int y=top+i*ROW;
+            boolean hover=mx>=x && mx<right && my>=y && my<y+ROW;
+            g.fill(x,y,right,y+ROW-1,hover?0xff465260:(i%2==0?0xff26292e:0xff212328));
+            boolean on=selected.contains(row.id);
+            g.outline(x+4,y+7,12,12,on?0xff9be4ff:0xff999999);
+            if (on) g.fill(x+7,y+10,x+13,y+16,0xff63cfff);
+            int left=x+46;
+            g.text(font,font.plainSubstrByWidth(row.text,right-left-5),left,y+3,on?-1:0xffcccccc);
+            g.text(font,font.plainSubstrByWidth(row.id,right-left-5),left,y+14,0xff9ca7b4);
+        }
+        if (rows.size()>count) {
+            int h=ROW*count, thumb=Math.max(8,h*count/rows.size());
+            int y=top+offset*(h-thumb)/(rows.size()-count);
+            g.fill(right+2,y,right+5,y+thumb,0xffbebebe);
+        }
+    }
+}

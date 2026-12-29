@@ -136,8 +136,27 @@ public class Scene {
         if(state==11) {
             System.out.println("CHECK entity screen "+mc.gui.screen());
             assertContainer(mc);
+            dev.veilreach.GuiTests.open(mc);
+            state=12;next=ms+730;return;
+        }
+        if(state==12){
+            snap(mc,"settings");
+            dev.veilreach.GuiTests.blocks(mc);
+            state=13;next=ms+630;return;
+        }
+        if(state==13){
+            snap(mc,"blocks");
+            dev.veilreach.GuiTests.entities(mc);
+            state=14;next=ms+630;return;
+        }
+        if(state==14){
+            snap(mc,"types");
+            state=15;next=ms+670;return;
+        }
+        if(state==15 && pics>=8){
+            dev.veilreach.GuiTests.finish(mc);
             System.out.println("VEILREACH GRAPHICS PASS");
-            state=12;mc.stop();
+            state=16;mc.stop();
         }
     }
 }
