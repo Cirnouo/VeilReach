@@ -38,6 +38,16 @@ final class Focus {
         return false;
     }
 
+    // Pause a previously armed, independent use while the other button is mining.
+    boolean keepArmed(Object candidate, Object type, long now) {
+        if (!armed || !matches(candidate, type, now)) {
+            clear();
+            return false;
+        }
+        lastFrame = now;
+        return true;
+    }
+
     boolean consume(Object candidate, Object type, long now) {
         boolean ok = armed && matches(candidate, type, now);
         clear();

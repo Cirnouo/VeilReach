@@ -256,6 +256,19 @@ final class ClientChecks {
         releaseAttack();
         mode.breaks.clear();
         var p=Settings.DEFAULT.edit();
+        p.independentLocks=true;
+        VeilReach.apply(new Settings(p));
+        arm();
+        pressAttack();
+        for (int n=0;n<3;n++) {
+            Thread.sleep(200);
+            frame();
+            keys.invoke(mc);
+        }
+        releaseAttack();
+        check(VeilReach.readyButtons()==Cue.USE && VeilReach.use(mc,true),"independent use survives a cancelled break on the same block");
+        mode.breaks.clear();
+        p.independentLocks=false;
         p.dwellMs=0;
         VeilReach.apply(new Settings(p));
         user.restricted=true;

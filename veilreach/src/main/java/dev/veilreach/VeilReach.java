@@ -304,11 +304,12 @@ public final class VeilReach {
     private static float progress(Minecraft mc, Aim aim) {
         if (mining != null) {
             // Keep the active block visible, but don't arm another click during a break.
-            clearFocus();
             if (mining.pos().equals(aim.key()) && mining.valid(mc) && aim.attack() != null) {
+                if (prefs.values().independentLocks) focus.keepArmed(aim.key(), aim.kind(), Util.getMillis());
                 ready = Cue.ATTACK;
                 return 1;
             }
+            clearFocus();
             return 0;
         }
         if (mc.player.isHandsBusy() || mc.player.isUsingItem() || mc.gameMode.isDestroying()) {
@@ -381,7 +382,13 @@ public final class VeilReach {
         var previous = mining;
         if (previous == null) return;
         mining = null;
-        clearFocus();
+        boolean release = prefs.values().independentLocks && active(mc) && !mc.options.keyAttack.isDown()
+            && previous.valid(mc);
+        Aim hit = release ? currentAim(mc) : null;
+        if (hit != null && previous.pos().equals(hit.key()) && hit.use()
+                && focus.keepArmed(hit.key(), hit.kind(), Util.getMillis())) {
+            ready = Cue.USE;
+        } else clearFocus();
         if (previous.owns(mc)) previous.mode().stopDestroyBlock();
         // Keep consumedAttack set until release, even if the block vanished.
     }
