@@ -4,6 +4,8 @@ Changes are grouped according to Keep a Changelog.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-29
+
 ### Added
 
 - Interactive preview of distance, visibility and action cues with the active crafting table model and player skin.
@@ -14,6 +16,12 @@ Changes are grouped according to Keep a Changelog.
 - Separate near and far transparency controls for models and outlines, with an opaque ready cue.
 - Independent visibility distance and registry-based block and entity allowlists.
 - Versioned JSON preferences with atomic backups and import from 1.1.0.
+
+### Changed
+
+- MaLiLib is now required and provided separately. Mod Menu remains optional.
+- Display range is independent of native reach. A selected front target keeps priority.
+- Preview rendering skips off-screen blocks. The model pass remains visible even with fully transparent outlines.
 
 ## [1.1.0] - 2026-12-28
 
