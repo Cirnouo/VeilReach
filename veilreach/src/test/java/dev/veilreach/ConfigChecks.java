@@ -34,6 +34,9 @@ final class ConfigChecks {
         try {ConfigStore.convert(v2,0,List.of()); throw new AssertionError("missing step");}
         catch (JsonParseException expected) {}
         var file=ConfigStore.json(legacy);
+        check(ConfigStore.write(legacy,merged),"refresh mirror");
+        Files.move(file,legacy.resolveSibling("simulated-loss.json"));
+        check(ConfigStore.read(legacy).entities.equals(p.entities) && Files.exists(file),"restore missing primary JSON");
         String original=Files.readString(file);
         JsonObject pending=JsonParser.parseString(original).getAsJsonObject();
         pending.add("previousLegacyExport",pending.get("lastLegacyExport").deepCopy());

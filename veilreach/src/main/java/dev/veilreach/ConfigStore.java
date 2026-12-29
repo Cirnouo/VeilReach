@@ -86,6 +86,10 @@ final class ConfigStore {
     static Preferences read(Path legacy) {
         Path file = json(legacy);
         try {
+            if (Files.notExists(file) && Files.isRegularFile(backup(file))) {
+                JsonObject restored = current(backup(file));
+                atomic(file,Preferences.JSON.toJson(restored));
+            }
             if (!Files.exists(file)) {
                 var p = Files.exists(legacy) ? Preferences.decode(convert(properties(legacy),1,STEPS)) : new Preferences();
                 write(legacy,p);
@@ -150,6 +154,7 @@ final class ConfigStore {
     static boolean write(Path legacy,Preferences value) {
         Path file = json(legacy);
         try {
+            if (Files.notExists(file) && Files.isRegularFile(backup(file))) current(backup(file));
             JsonObject doc=Files.exists(file) ? current(file) : new JsonObject();
             doc.remove(PREVIOUS);
             doc.remove("entities");
