@@ -119,6 +119,12 @@ public final class SettingsScreen extends GuiConfigsBase {
         return super.onMouseClicked(click,twice);
     }
 
+    @Override protected void drawHoveredWidget(fi.dy.masa.malilib.render.GuiContext ctx,int mx,int my) {
+        super.drawHoveredWidget(ctx,mx,my);
+        // Keep the menu above the slider and list even when the pointer leaves the dropdown.
+        if (modSwitchWidget!=null && hoveredWidget!=modSwitchWidget && shouldRenderHoverStuff())
+            modSwitchWidget.postRenderHovered(ctx,mx,my,false);
+    }
     @Override protected void drawScreenBackground(fi.dy.masa.malilib.render.GuiContext ctx,int mx,int my) {
         super.drawScreenBackground(ctx,mx,my);
         preview.paint(ctx.getGuiGraphics());

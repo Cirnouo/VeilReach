@@ -43,10 +43,12 @@ public final class GuiTests {
         selectMod(mc,"veilreach");
         check(mc.gui.screen() instanceof SettingsScreen,"open VeilReach from MaLiLib");
     }
-    public static void leaveMod(Minecraft mc) {
+    public static void compactSwitcher(Minecraft mc) {
         mc.options.guiScale().set(3);
         mc.resizeGui();
         click(mc,mc.gui.screen().width-90,14);
+    }
+    public static void leaveMod(Minecraft mc) {
         selectMod(mc,"malilib");
         check(mc.gui.screen() instanceof fi.dy.masa.malilib.MaLiLibConfigGui,"open MaLiLib from compact VeilReach");
         mc.options.guiScale().set(2);
@@ -119,6 +121,7 @@ public final class GuiTests {
         System.out.println("DRAG PASS "+(dialog.entities?"entities":"blocks"));
     }
     public static void blocks(Minecraft mc) {
+        if (mc.gui.screen()==dialog) mc.gui.setScreen(settings);
         click(mc,30,settings.height-17);
         dialog=(AllowlistDialog)mc.gui.screen();
         dragList();

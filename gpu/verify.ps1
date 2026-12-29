@@ -4,7 +4,7 @@ if ($Log -notmatch 'VEILREACH GRAPHICS PASS') { throw 'Incomplete graphical run'
 foreach ($event in 'SWITCHER PASS','NAME CHECK PASS','DRAG PASS blocks','DRAG PASS entities','GUI PASS','KEY EVENTS PASS','NATIVE ATTACK PASS','SETTINGS KEY PASS') {
     if ($Log -notmatch $event) { throw "Missing event $event" }
 }
-foreach ($name in 'switcher','menu-settings','localized','settings','blocks','types','menu-blocks','menu-types','compact','preview-1','preview-2','preview-3','preview-4','gallery','far','near','wall','entities') {
+foreach ($name in 'switcher','compact-switcher','menu-settings','localized','settings','blocks','types','menu-blocks','menu-types','compact','preview-1','preview-2','preview-3','preview-4','gallery','far','near','wall','entities') {
     if ((Get-Item -LiteralPath "$Run/screenshots/$name.png").Length -lt 1024) { throw "Missing or empty screenshot $name" }
 }
 if ($Log -match 'RELOAD PASS') {
