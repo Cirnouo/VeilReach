@@ -6,6 +6,7 @@ Changes are grouped according to Keep a Changelog.
 
 ### Added
 
+- Visible allowlist rows use live block icons or native entity renderers, with a fallback when no model data is available.
 - A single MaLiLib settings page in Controls, Mod Menu and a configurable hotkey, with searchable checkbox dialogs.
 - External MaLiLib 0.30.4 for Minecraft 26.3, native combination keys and vanilla key mapping mirrors.
 - One-shot entity attacks within native weapon reach, shared or independent action timers, and four cue modes.

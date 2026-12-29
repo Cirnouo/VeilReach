@@ -58,6 +58,20 @@ public final class GuiTests {
         dialog.filter();
         check(dialog.rows.size()>100 && !dialog.selected.contains("minecraft:item"),"all types");
     }
+    public static void samples(Minecraft mc) {
+        if (mc.level==null) {
+            settings=new SettingsScreen(mc.gui.screen());
+            mc.gui.setScreen(settings);
+            settings.dialog(true);
+            dialog=(AllowlistDialog)mc.gui.screen();
+        }
+        var entries=List.of("player","cow","sheep","villager","chest_minecart","creeper","ender_dragon","marker","zombie");
+        dialog.rows=entries.stream().map(s->dialog.all.stream().filter(r->r.id().equals("minecraft:"+s)).findFirst().orElseThrow()).toList();
+        dialog.offset=0;
+    }
+    public static void closeSamples(Minecraft mc) {
+        mc.gui.setScreen(settings.getParent());
+    }
     public static void finish(Minecraft mc) {
         dialog.onKeyTyped(new net.minecraft.client.input.KeyEvent(41,0,0));
         check(mc.gui.screen()==settings && settings.draft.entities==null,"cancel entity edits");

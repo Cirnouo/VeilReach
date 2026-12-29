@@ -20,6 +20,7 @@ final class AllowlistDialog extends GuiDialogBase {
     final Set<String> selected=new LinkedHashSet<>();
     GuiTextFieldGeneric search;
     private final Map<Object,net.minecraft.world.item.ItemStack> icons=new IdentityHashMap<>();
+    private Object iconModels;
     private final Samples samples=new Samples();
     String query="";
     int offset, top, count;
@@ -120,6 +121,8 @@ final class AllowlistDialog extends GuiDialogBase {
         var g=ctx.getGuiGraphics();
         int x=dialogLeft+6, right=dialogLeft+dialogWidth-9;
         if (rows.isEmpty()) g.centeredText(font,label("empty"),width/2,top+12,0xffcccccc);
+        var current=minecraft.getModelManager().getBlockModelSet();
+        if (current!=iconModels) {icons.clear();iconModels=current;}
         List<Miniatures.Cell> cells=new ArrayList<>();
         for (int i=0;i<count && i+offset<rows.size();i++) {
             Row row=rows.get(offset+i);

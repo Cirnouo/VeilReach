@@ -18,10 +18,16 @@ import net.minecraft.util.LightCoordsUtil;
 /** Detached presentation entities only. Never add them to the world or tick their AI. */
 final class Samples {
     private final Map<EntityType<?>,Optional<Entity>> cache=new IdentityHashMap<>();
-
+    private Object level,models;
 
     EntityRenderState state(EntityType<?> type) {
         var mc=Minecraft.getInstance();
+        var current=mc.getModelManager().getBlockModelSet();
+        if (mc.level!=level || models!=current) {
+            cache.clear();
+            level=mc.level;
+            models=current;
+        }
         if (type==EntityTypes.MARKER || type==EntityTypes.INTERACTION || type==EntityTypes.AREA_EFFECT_CLOUD
                 || type==EntityTypes.BLOCK_DISPLAY || type==EntityTypes.TEXT_DISPLAY || type==EntityTypes.ITEM_DISPLAY)
             return null;

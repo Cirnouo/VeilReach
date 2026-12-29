@@ -31,6 +31,16 @@ public class Scene {
         if (ms<next) return;
         if (++calls%80==0) System.out.println("CHECK stage "+state+" screen "+mc.gui.screen()+" player "+(mc.player!=null));
         if(state==0 && mc.isGameLoadFinished() && mc.gui.overlay()==null) {
+            dev.veilreach.GuiTests.samples(mc);
+            state=100;next=ms+710;return;
+        }
+        if(state==100) {
+            snap(mc,"menu-types");
+            state=101;next=ms+550;return;
+        }
+        if(state==101 && pics>0){
+            dev.veilreach.GuiTests.closeSamples(mc);
+            pics=0;
             state=1;
             System.out.println("CHECK create");
             var settings=new LevelSettings("Overlay QA",GameType.CREATIVE,new LevelSettings.DifficultySettings(Difficulty.PEACEFUL,false,false),true,WorldDataConfiguration.DEFAULT);
@@ -147,6 +157,7 @@ public class Scene {
         if(state==13){
             snap(mc,"blocks");
             dev.veilreach.GuiTests.entities(mc);
+            dev.veilreach.GuiTests.samples(mc);
             state=14;next=ms+630;return;
         }
         if(state==14){
