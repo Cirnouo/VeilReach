@@ -1,7 +1,7 @@
 param([string]$Run,[string]$Log)
 $ErrorActionPreference = 'Stop'
 if ($Log -notmatch 'VEILREACH GRAPHICS PASS') { throw 'Incomplete graphical run' }
-foreach ($event in 'HOVER PREVIEW PASS wide','HOVER PREVIEW PASS compact','PAINTING SEARCH PASS menu','PAINTING SEARCH PASS world','PAINTING DRAG PASS menu','PAINTING DRAG PASS world','SWITCHER PASS','NAME CHECK PASS','DRAG PASS blocks','DRAG PASS entities','GUI PASS','KEY EVENTS PASS','NATIVE ATTACK PASS','CREATIVE BREAK PASS','SURVIVAL BREAK PASS','TOOL CHANGE PASS','SETTINGS KEY PASS') {
+foreach ($event in 'HOVER PREVIEW PASS wide','HOVER PREVIEW PASS compact','PAINTING SEARCH PASS menu','PAINTING SEARCH PASS world','PAINTING DRAG PASS menu','PAINTING DRAG PASS world','SWITCHER PASS','NAME CHECK PASS','DRAG PASS blocks','DRAG PASS entities','GUI PASS','KEY EVENTS PASS','NATIVE ATTACK PASS','CREATIVE BREAK PASS','SURVIVAL BREAK PASS','TOOL CHANGE PASS','PLAYER OCCLUSION SIGN EDIT PASS','SETTINGS KEY PASS') {
     if ($Log -notmatch $event) { throw "Missing event $event" }
 }
 foreach ($name in 'menu-painting','world-painting','switcher','compact-switcher','menu-settings','localized','settings','blocks','types','menu-blocks','menu-types','compact','hover-wait','hover-table','hover-moved','hover-player','hover-outside','gallery','far','near','wall','entities') {

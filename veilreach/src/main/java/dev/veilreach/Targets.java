@@ -1,7 +1,9 @@
 package dev.veilreach;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -11,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.shapes.*;
 
-/** Probes only shape and handler metadata, never runs use callbacks to discover blocks. */
+/** Selects targets by their outlines and reads handler metadata without running use callbacks. */
 final class Targets {
     private Targets() {}
 
@@ -43,76 +45,96 @@ final class Targets {
         return HANDLERS.get(b.getClass());
     }
 
-    record Hit(BlockHitResult result, Block block, boolean behindWall) {
-        BlockPos pos() { return result.getBlockPos(); }
-        boolean hiddenAt(BlockPos pos) { return behindWall && pos().equals(pos); }
+    record Candidate(Entity entity, AABB box, AABB pickBox, boolean allowed) {}
+
+    record Hit(HitResult result, boolean occluded) {
+        boolean hiddenAt(BlockPos pos) {
+            return occluded && result instanceof BlockHitResult block && block.getBlockPos().equals(pos);
+        }
     }
 
-    // Walk the same cells as vanilla's block pick. A cell counts only if the ray
-    // intersects its OUTLINE shape. Skip unchecked targets only behind a wall.
-    static Hit trace(BlockGetter world, CollisionContext context, Vec3 eye, Vec3 end) {
-        Ray ray = new Ray(world, context, eye, end);
-        return BlockGetter.traverseBlocks(eye, end, ray, Ray::visit, r -> null);
+    record Sight(BlockGetter world, CollisionContext context, Vec3 eye, List<Candidate> pickable) {
+        Hit trace(Vec3 end, Entity ignored) {
+            BlockRay ray = new BlockRay(world, context, eye, end);
+            BlockHitResult block = BlockGetter.traverseBlocks(eye, end, ray, BlockRay::visit, r -> null);
+            Vec3 limit = block == null ? end : block.getLocation();
+            double best = eye.distanceToSqr(limit);
+            if (best == 0) return new Hit(block, false);
+            double minX = Math.min(eye.x, limit.x), maxX = Math.max(eye.x, limit.x);
+            double minY = Math.min(eye.y, limit.y), maxY = Math.max(eye.y, limit.y);
+            double minZ = Math.min(eye.z, limit.z), maxZ = Math.max(eye.z, limit.z);
+            double occluder = ray.occluder;
+            Entity nearest = null;
+            Vec3 location = null;
+
+            for (Candidate candidate : pickable) {
+                if (candidate.entity() == ignored) continue;
+                AABB box = candidate.pickBox();
+                if (box.maxX < minX || box.minX > maxX || box.maxY < minY || box.minY > maxY
+                    || box.maxZ < minZ || box.minZ > maxZ) continue;
+                Vec3 point = box.contains(eye) ? eye : box.clip(eye, limit).orElse(null);
+                if (point == null) continue;
+                double distance = eye.distanceToSqr(point);
+                if (distance >= best) continue;
+                if (candidate.allowed()) {
+                    best = distance;
+                    nearest = candidate.entity();
+                    location = point;
+                } else {
+                    occluder = Math.min(occluder, distance);
+                }
+            }
+            return new Hit(nearest == null ? block : new EntityHitResult(nearest, location), occluder < best);
+        }
+
+        // An off-axis target may have a hollow outline. Sample its component boxes
+        // if the center ray finds no target.
+        boolean hidden(BlockPos pos, VoxelShape shape, double reach) {
+            Vec3 offset = Vec3.atLowerCornerOf(pos);
+            Hit center = toward(offset.add(shape.bounds().getCenter()), reach);
+            if (center.result() != null) return center.hiddenAt(pos);
+
+            for (AABB box : shape.toAabbs()) {
+                Vec3 nearest = new Vec3(Math.clamp(eye.x - pos.getX(), box.minX, box.maxX),
+                    Math.clamp(eye.y - pos.getY(), box.minY, box.maxY), Math.clamp(eye.z - pos.getZ(), box.minZ, box.maxZ));
+                Vec3 inside = nearest.lerp(box.getCenter(), 0.001);
+                if (toward(offset.add(inside), reach).hiddenAt(pos)) return true;
+            }
+            return false;
+        }
+
+        private Hit toward(Vec3 point, double reach) {
+            Vec3 delta = point.subtract(eye);
+            double length = delta.length();
+            if (length < 1.0e-6) return new Hit(null, false);
+            return trace(length <= reach ? point : eye.add(delta.scale(reach / length)), null);
+        }
     }
 
-    // For an entity, only the part of the ray before its first surface counts.
-    static boolean wallOnly(BlockGetter world, CollisionContext context, Vec3 eye, Vec3 end) {
-        Ray ray = new Ray(world, context, eye, end);
-        Hit hit = BlockGetter.traverseBlocks(eye, end, ray, Ray::visit, r -> null);
-        return hit == null && ray.wall;
-    }
-
-    private static final class Ray {
+    // Traverse vanilla's block cells using each state's actual outline shape.
+    private static final class BlockRay {
         private final BlockGetter world;
         private final CollisionContext context;
         private final Vec3 eye, end;
-        private boolean wall;
+        private double occluder = Double.POSITIVE_INFINITY;
 
-        Ray(BlockGetter world, CollisionContext context, Vec3 eye, Vec3 end) {
+        BlockRay(BlockGetter world, CollisionContext context, Vec3 eye, Vec3 end) {
             this.world = world;
             this.context = context;
             this.eye = eye;
             this.end = end;
         }
 
-        Hit visit(BlockPos pos) {
+        BlockHitResult visit(BlockPos pos) {
             BlockState state = world.getBlockState(pos);
             if (state.isAir()) return null;
             VoxelShape shape = state.getShape(world, pos, context);
             if (shape.isEmpty()) return null;
             BlockHitResult hit = world.clipWithInteractionOverride(eye, end, pos, shape, state);
             if (hit == null) return null;
-            if (!VeilReach.allowed().accepts(state)) {
-                if (!wall && interactive(state)) return new Hit(hit.withPosition(pos.immutable()), state.getBlock(), false);
-                wall = true;
-                return null;
-            }
-            return new Hit(hit.withPosition(pos.immutable()), state.getBlock(), wall);
+            if (VeilReach.allowed().accepts(state)) return hit.withPosition(pos.immutable());
+            occluder = Math.min(occluder, eye.distanceToSqr(hit.getLocation()));
+            return null;
         }
-    }
-
-    // For an off-axis outline, sample the center of the actual outline shape.
-    // Hollow blocks may have an empty center. Try their component boxes as well.
-    static boolean hidden(BlockGetter world, CollisionContext ctx, Vec3 eye, BlockPos pos,
-                          VoxelShape shape, double reach) {
-        Vec3 offset = Vec3.atLowerCornerOf(pos);
-        Hit hit = toward(world, ctx, eye, offset.add(shape.bounds().getCenter()), reach);
-        if (hit != null && hit.pos().equals(pos)) return hit.behindWall();
-        if (hit != null) return false;
-        for (AABB box : shape.toAabbs()) {
-            Vec3 nearest = new Vec3(Math.clamp(eye.x - pos.getX(), box.minX, box.maxX),
-                Math.clamp(eye.y - pos.getY(), box.minY, box.maxY), Math.clamp(eye.z - pos.getZ(), box.minZ, box.maxZ));
-            Vec3 inside = nearest.lerp(box.getCenter(), 0.001);
-            hit = toward(world, ctx, eye, offset.add(inside), reach);
-            if (hit != null && hit.hiddenAt(pos)) return true;
-        }
-        return false;
-    }
-
-    private static Hit toward(BlockGetter world, CollisionContext ctx, Vec3 eye, Vec3 point, double reach) {
-        Vec3 delta = point.subtract(eye);
-        double len = delta.length();
-        if (len < 1.0e-6) return null;
-        return trace(world, ctx, eye, len <= reach ? point : eye.add(delta.scale(reach / len)));
     }
 }

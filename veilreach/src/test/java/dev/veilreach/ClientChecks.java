@@ -44,7 +44,8 @@ final class ClientChecks {
     static class User extends LocalPlayer {
         User() { super(null,null,null,null,null,null,false,null,null); }
         @Override public float getViewXRot(float t) { return 0; }
-        @Override public float getViewYRot(float t) { return -90; }
+        boolean offAxis;
+        @Override public float getViewYRot(float t) { return offAxis ? -110 : -90; }
         @Override public boolean isAlive() { return true; }
         @Override public boolean isSpectator() { return false; }
         @Override public boolean isUsingItem() { return false; }
@@ -198,7 +199,14 @@ final class ClientChecks {
         keys.setAccessible(true);
     }
 
+    Actor vanillaEntity;
     void pick() {
+        if (vanillaEntity != null) {
+            mc.hitResult = new EntityHitResult(vanillaEntity, vanillaEntity.box.getCenter());
+            mc.crosshairPickEntity = vanillaEntity;
+            return;
+        }
+        mc.crosshairPickEntity = null;
         mc.hitResult = mc.level.clip(new net.minecraft.world.level.ClipContext(eye,eye.add(user.range,0,0),
             net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, CollisionContext.empty()));
     }
@@ -240,6 +248,59 @@ final class ClientChecks {
         options.keyAttack.setDown(false);
         keys.invoke(mc);
     }
+    void entityOcclusionChecks() throws Exception {
+        actors.clear();
+        blocks.clear();
+        clicks.clear();
+        entityClicks.clear();
+
+        Actor player = actor(1.2);
+        player.type = net.minecraft.world.entity.EntityTypes.PLAYER;
+        vanillaEntity = player;
+        blocks.put(back, Blocks.OAK_SIGN.defaultBlockState());
+        var filtered = Settings.DEFAULT.edit();
+        filtered.entities = Set.of("minecraft:minecart");
+        VeilReach.apply(new Settings(filtered));
+
+        var early = frame();
+        check(early.size() == 12 && preview.containsKey(back) && VeilReach.readyButtons() == 0,
+            "unchecked player exposes sign before it locks");
+        click(false);
+        check(entityClicks.equals(List.of(player)) && clicks.isEmpty(), "early use still goes to the player");
+        entityClicks.clear();
+        arm();
+        user.offAxis = true;
+        var offAxis = frame();
+        check(offAxis.size() == 12 && preview.containsKey(back) && VeilReach.readyButtons() == 0
+            && offAxis.stream().noneMatch(line -> line.color() == 0xffffbc18),
+            "unchecked player still shows an off-axis sign without readiness");
+        user.offAxis = false;
+        arm();
+        click(false);
+        check(clicks.equals(List.of(back)) && entityClicks.isEmpty(), "locked use reaches the sign");
+
+        filtered.entities = Set.of("minecraft:player", "minecraft:minecart");
+        VeilReach.apply(new Settings(filtered));
+        check(frame().isEmpty() && !preview.containsKey(back), "checked player hides the rear sign");
+        filtered.entities = Set.of("minecraft:minecart");
+        VeilReach.apply(new Settings(filtered));
+        blocks.clear();
+        Actor cart = actor(2.6);
+        user.offAxis = true;
+        check(frame().size() == 12 && VeilReach.readyButtons() == 0,
+            "unchecked player exposes an off-axis entity");
+        user.offAxis = false;
+        arm();
+        click(false);
+        check(entityClicks.equals(List.of(cart)), "locked use reaches checked entity behind unchecked player");
+
+        entityClicks.clear();
+        clicks.clear();
+        vanillaEntity = null;
+        actors.clear();
+        blocks.clear();
+    }
+
     void miningChecks() throws Exception {
         var mode=(Mode)mc.gameMode;
         actors.clear();
@@ -367,7 +428,7 @@ final class ClientChecks {
         VeilReach.apply(new Settings(filtered));
         check(frame().size()==12 && preview.containsKey(back),"skip unchecked workstation behind wall");
         blocks.remove(wall);
-        check(frame().isEmpty(),"direct unchecked workstation still wins");
+        check(frame().size()==12 && preview.containsKey(back),"skip even a directly hit unchecked workstation");
         blocks.put(wall,Blocks.STONE.defaultBlockState());
         filtered.blocks=Set.of();
         VeilReach.apply(new Settings(filtered));
@@ -535,8 +596,15 @@ final class ClientChecks {
         check(VeilReach.readyButtons()==3 && VeilReach.use(mc,true) && VeilReach.readyButtons()==1,"independent use leaves attack");
         check(VeilReach.attack(mc)!=null && VeilReach.readyButtons()==0 && !VeilReach.use(mc,true),"independent attack clears last half");
         miningChecks();
+        entityOcclusionChecks();
+        denseSceneChecks();
+        System.out.println("CLIENT CHECKS PASS");
+    }
+
+    private void denseSceneChecks() {
         var crowded=Settings.DEFAULT.edit();
         crowded.visionDistance=16;
+        crowded.entities=Set.of();
         crowded.blocks=Set.of("minecraft:stone");
         VeilReach.apply(new Settings(crowded));
         actors.clear();
@@ -546,6 +614,13 @@ final class ClientChecks {
         long began=System.nanoTime();
         for(int i=0;i<4;i++) check(frame().isEmpty(),"dense visible solids cannot arm behind each other");
         System.out.println("DENSE SCAN 4 frames ms="+(System.nanoTime()-began)/1000000);
-        System.out.println("CLIENT CHECKS PASS");
+        for (int i = 0; i < 64; i++) {
+            Actor discarded = actor(i % 8 + 1);
+            discarded.box = discarded.box.move(0, 0, i / 8 - 4);
+        }
+        began = System.nanoTime();
+        for (int i = 0; i < 4; i++) check(frame().isEmpty(), "unchecked entities inside dense solids leave no stale outline");
+        System.out.println("DENSE SCAN with 64 unchecked entities 4 frames ms=" + (System.nanoTime()-began)/1000000);
+        actors.clear();
     }
 }

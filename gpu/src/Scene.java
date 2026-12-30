@@ -1,5 +1,6 @@
 package check;
 import java.util.*;
+import dev.veilreach.SignTests;
 import net.minecraft.client.*;
 import net.minecraft.core.*;
 import net.minecraft.world.Difficulty;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.client.player.RemotePlayer;
 public class Scene {
     static int cartId;
+    static SignTests signTest;
     public static int cursorX=-1,cursorY=-1;
     public static boolean testingMining;
     static final BlockPos WALL=new BlockPos(0,101,2), TABLE=WALL.south(), REAR=TABLE.south();
@@ -342,6 +344,12 @@ public class Scene {
                 p.setGameMode(GameType.CREATIVE);
             }).join();
             System.out.println("SURVIVAL BREAK PASS");
+            signTest = new SignTests();
+            state = 410;
+            return;
+        }
+        if (state == 410) {
+            if (!signTest.step(mc)) return;
             dev.veilreach.KeyTests.entry(mc);
             dev.veilreach.GuiTests.open(mc);
             state=12;next=ms+730;return;

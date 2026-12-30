@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.*;
 
@@ -92,16 +93,19 @@ public final class Checks implements BlockGetter {
     private void put(int x, Block b) { map.put(x(x), b.defaultBlockState()); }
     private Targets.Hit ray(double y, double reach) {
         Vec3 eye = new Vec3(0.5,y,0.5);
-        return Targets.trace(this, CTX, eye, eye.add(reach,0,0));
+        return sight(eye).trace(eye.add(reach,0,0), null);
+    }
+    private Targets.Sight sight(Vec3 eye) {
+        return new Targets.Sight(this, CTX, eye, List.of());
     }
     private boolean highlighted(int x) {
         BlockPos p = x(x);
-        return Targets.hidden(this, CTX, EYE, p, getBlockState(p).getShape(this,p,CTX), 4.5);
+        return sight(EYE).hidden(p, getBlockState(p).getShape(this,p,CTX), 4.5);
     }
     private void geometry() {
-        check(ray(0.5,4.5)==null, "empty air");
+        check(ray(0.5,4.5).result()==null, "empty air");
         put(3,Blocks.CHEST);
-        check(!highlighted(3) && !ray(0.5,4.5).behindWall(), "visible chest");
+        check(!highlighted(3) && !ray(0.5,4.5).occluded(), "visible chest");
         put(1,Blocks.STONE);
         check(highlighted(3) && ray(0.5,4.5).hiddenAt(x(3)), "solid wall");
         put(2,Blocks.GLASS);
@@ -109,29 +113,29 @@ public final class Checks implements BlockGetter {
         put(2,Blocks.BARREL);
         check(highlighted(2) && !highlighted(3) && ray(0.5,4.5).hiddenAt(x(2)), "first container after wall");
         put(1,Blocks.BARREL);
-        check(!highlighted(1) && !highlighted(2) && !highlighted(3) && !ray(0.5,4.5).behindWall(), "direct priority");
+        check(!highlighted(1) && !highlighted(2) && !highlighted(3) && !ray(0.5,4.5).occluded(), "direct priority");
         put(2,Blocks.STONE);
-        check(!highlighted(3) && ray(0.5,4.5).pos().equals(x(1)), "visible barrel before wall");
+        check(!highlighted(3) && ray(0.5,4.5).result() instanceof BlockHitResult hit && hit.getBlockPos().equals(x(1)), "visible barrel before wall");
         put(1,Blocks.STONE_SLAB);
         put(2,Blocks.AIR);
-        check(!ray(0.75,4.5).behindWall(), "air above slab");
+        check(!ray(0.75,4.5).occluded(), "air above slab");
         check(ray(0.25,4.5).hiddenAt(x(3)), "hit lower slab");
         put(1,Blocks.STONE);
         put(3,Blocks.AIR);
         put(5,Blocks.CHEST);
-        check(!highlighted(5) && ray(0.5,4.5)==null, "survival distance");
+        check(!highlighted(5) && ray(0.5,4.5).result()==null, "survival distance");
         check(ray(0.5,5).hiddenAt(x(5)), "creative distance");
         put(3,Blocks.CRAFTING_TABLE);
         check(highlighted(3) && ray(0.5,4.5).hiddenAt(x(3)), "non-container workstation");
         put(3,Blocks.LEVER);
         VoxelShape shape = getBlockState(x(3)).getShape(this,x(3),CTX);
         Vec3 center = shape.bounds().getCenter().add(3,0,0);
-        check(highlighted(3) && Targets.trace(this,CTX,EYE,center).hiddenAt(x(3)), "lever model");
-        check(ray(0.999,4.5)==null, "empty corner of lever shape");
+        check(highlighted(3) && sight(EYE).trace(center, null).hiddenAt(x(3)), "lever model");
+        check(ray(0.999,4.5).result()==null, "empty corner of lever shape");
         map.clear();
         map.put(new BlockPos(-1,0,0),Blocks.STONE.defaultBlockState());
         map.put(new BlockPos(-2,0,0),Blocks.FURNACE.defaultBlockState());
-        check(Targets.trace(this, CTX, EYE, EYE.add(-4.5,0,0)).hiddenAt(x(-2)), "negative coordinates");
+        check(sight(EYE).trace(EYE.add(-4.5,0,0), null).hiddenAt(x(-2)), "negative coordinates");
     }
 
     private void focus() {
