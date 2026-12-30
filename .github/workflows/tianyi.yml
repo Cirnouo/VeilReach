@@ -1,0 +1,40 @@
+name: Tianyi CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Build and test on Tianyi
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Windows, X64, veilreach-tianyi]
+    timeout-minutes: 20
+    steps:
+      - name: Check out the tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Build and run all checks
+        shell: pwsh
+        env:
+          MISE_LOCKED_SCOPES: project
+          VR_SOFTWARE_OPENGL: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git rev-parse HEAD
+          if (!$env:VR_DEPS -or !$env:VR_INSTANCE) {
+              throw 'Configure VR_DEPS and VR_INSTANCE in the interactive Tianyi runner environment.'
+          }
+          mise trust ./mise.toml
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          mise install --locked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          mise run check
+          exit $LASTEXITCODE

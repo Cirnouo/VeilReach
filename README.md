@@ -74,7 +74,7 @@ mise run check       # 同一份 JAR 依次执行后三项测试
 VR_INSTANCE = 'D:\Minecraft\.minecraft\versions\26.3-Fabric'
 ```
 
-在天翼或其他缺少所需 OpenGL 支持的 Windows x64 环境中，`mise install` 会安装项目固定版本的 Mesa。用 `VR_SOFTWARE_OPENGL=1` 让图形测试和独立启动通过 LLVMpipe 软件渲染。天翼的 mise 用户配置已启用该选项。图形测试和独立启动仍需在交互桌面会话运行。
+在天翼或其他缺少所需 OpenGL 支持的 Windows x64 环境中，`mise install` 会安装项目固定版本的 Mesa。用 `VR_SOFTWARE_OPENGL=1` 让图形测试和独立启动通过 LLVMpipe 软件渲染。天翼的 mise 用户配置已启用该选项。图形测试和独立启动仍需在交互桌面会话运行。GitHub CI 使用天翼的专用运行器，从 Windows x64 的 `mise.lock` 安装项目工具，在 PR 和 `main` 上运行完整检查。运行器的启动环境提供 `VR_DEPS` 和 `VR_INSTANCE`。
 
 高级参数可通过 `mise exec -- pwsh -NoProfile -File ./test.ps1` 传给原脚本。直接使用原脚本时需要设置 `JAVA_HOME` 和依赖路径。
 
