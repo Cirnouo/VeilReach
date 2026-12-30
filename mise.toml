@@ -1,6 +1,14 @@
 [tools]
 java = "temurin-25.0.5.1+2.0.LTS"
 
+[tools."github:pal1000/mesa-dist-win"]
+version = "26.3.3"
+os = ["windows/x64"]
+asset_pattern = "mesa3d-{{ version }}-release-msvc.7z"
+checksum = "sha256:13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c"
+# Keep the architecture-specific DLLs off the regular project PATH.
+bin_path = "."
+
 [env]
 VR_DEPS = "{{ get_env(name='VR_DEPS', default=config_root ~ '/.local/deps') }}"
 VR_MALILIB = "{{ get_env(name='VR_MALILIB', default=env.VR_DEPS ~ '/malilib.jar') }}"

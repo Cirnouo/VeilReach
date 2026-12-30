@@ -10,14 +10,19 @@ $lib=$env:VR_MALILIB
 if (!$lib) { $lib=(Get-ChildItem -LiteralPath "$Instance/mods" -Filter '*malilib-fabric*.jar' -File | Select-Object -First 1).FullName }
 Copy-Item -LiteralPath $lib -Destination "$run/mods/malilib.jar"
 Write-Host "Standalone game $run"
-$game=& "$PSScriptRoot/gpu/client.ps1" -Run $run -Instance $Instance
+$client = & "$PSScriptRoot/gpu/client.ps1" -Run $run -Instance $Instance
 $opts=[System.Diagnostics.ProcessStartInfo]::new("$env:JAVA_HOME/bin/java.exe")
 $opts.UseShellExecute=$false
 $opts.CreateNoWindow=$true
 $opts.WindowStyle='Hidden'
 $opts.WorkingDirectory=$run
 $opts.Environment['ALSOFT_DRIVERS']='null'
-foreach ($value in (@('-Xmx2G','-XX:ActiveProcessorCount=6','--enable-native-access=ALL-UNNAMED','-Dfile.encoding=UTF-8','-cp',"$Dependencies/mc.jar;$Dependencies/libs/*",'net.fabricmc.loader.impl.launch.knot.KnotClient','--gameDir',$run,'--version','26.3')+$game)) {
+foreach ($entry in $client.Environment.GetEnumerator()) {
+    $opts.Environment[$entry.Key] = $entry.Value
+}
+$vm = @('-Xmx2G','-XX:ActiveProcessorCount=6','--enable-native-access=ALL-UNNAMED','-Dfile.encoding=UTF-8')
+$launch = @('-cp',"$Dependencies/mc.jar;$Dependencies/libs/*",'net.fabricmc.loader.impl.launch.knot.KnotClient','--gameDir',$run,'--version','26.3')
+foreach ($value in ($vm + $client.JavaArguments + $launch + $client.GameArguments)) {
     $opts.ArgumentList.Add([string]$value)
 }
 $process=[System.Diagnostics.Process]::Start($opts)

@@ -74,6 +74,8 @@ mise run check       # 同一份 JAR 依次执行后三项测试
 VR_INSTANCE = 'D:\Minecraft\.minecraft\versions\26.3-Fabric'
 ```
 
+在天翼或其他缺少所需 OpenGL 支持的 Windows x64 环境中，`mise install` 会安装项目固定版本的 Mesa。用 `VR_SOFTWARE_OPENGL=1` 让图形测试和独立启动通过 LLVMpipe 软件渲染。天翼的 mise 用户配置已启用该选项。图形测试和独立启动仍需在交互桌面会话运行。
+
 高级参数可通过 `mise exec -- pwsh -NoProfile -File ./test.ps1` 传给原脚本。直接使用原脚本时需要设置 `JAVA_HOME` 和依赖路径。
 
 图形测试的 `VR_INSTANCE` 指向带有 `mods` 的 26.3 实例目录，按 `../../assets` 定位游戏资源。每次在独立的 `.runs` 子目录测试，不改日常实例。用 `-Graphics -Pack $zip` 验证启用资源包的名单名称和搜索，用 `-Graphics -Stack -ExtraMods $paths` 验证附加模组，用 `-Graphics -ReloadPack $zip` 验证可替换工作台贴图的资源包，用 `-Graphics -Restart -SeedConfig $previousConfig` 检查上一次图形测试写入的组合键和白名单。验证画作兼容性时，在 `-ExtraMods` 中加入 More Culling 和 Cloth Config，并开启 `-WithApi` 或 `-Stack`。图形测试会在主菜单和世界内拖动至画作行、停留截图并搜索和切换该项。独立启动检查只装普通版和外部 MaLiLib，加载完成后关闭本次测试进程。
