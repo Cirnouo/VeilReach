@@ -279,6 +279,19 @@ final class ClientChecks {
         click(false);
         check(clicks.equals(List.of(back)) && entityClicks.isEmpty(), "locked use reaches the sign");
 
+        // Vanilla's entity ray can start past the foreground player with a minimum-range item.
+        vanillaEntity = null;
+        filtered.dwellMs = 0;
+        VeilReach.apply(new Settings(filtered));
+        check(frame().size() == 12 && preview.containsKey(back) && VeilReach.readyButtons() != 0,
+            "vanilla hitting the sign still allows a lock behind the unchecked player");
+        actors.remove(player);
+        check(frame().isEmpty() && VeilReach.readyButtons() == 0,
+            "clear line to the sign stays vanilla even if it was previously occluded");
+        actors.add(player);
+        vanillaEntity = player;
+        filtered.dwellMs = Settings.DEFAULT.dwellMs();
+
         filtered.entities = Set.of("minecraft:player", "minecraft:minecart");
         VeilReach.apply(new Settings(filtered));
         check(frame().isEmpty() && !preview.containsKey(back), "checked player hides the rear sign");
@@ -293,6 +306,15 @@ final class ClientChecks {
         arm();
         click(false);
         check(entityClicks.equals(List.of(cart)), "locked use reaches checked entity behind unchecked player");
+
+        vanillaEntity = cart;
+        filtered.dwellMs = 0;
+        VeilReach.apply(new Settings(filtered));
+        check(frame().size() == 12 && (VeilReach.readyButtons() & Cue.USE) != 0,
+            "vanilla hitting the rear checked entity still allows a lock");
+        actors.remove(player);
+        check(frame().isEmpty() && VeilReach.readyButtons() == 0,
+            "clear line to the checked entity stays vanilla");
 
         entityClicks.clear();
         clicks.clear();

@@ -130,12 +130,6 @@ public final class VeilReach {
             && !mc.isPaused() && mc.isWindowActive() && mc.gui.screen() == null && mc.gui.overlay() == null;
     }
 
-    private static boolean vanillaWins(Minecraft mc) {
-        if (mc.hitResult instanceof EntityHitResult hit) return allowed().accepts(hit.getEntity().getType());
-        return mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-            && (hit.isWorldBorderHit() || allowed().accepts(mc.level.getBlockState(hit.getBlockPos())));
-    }
-
     public interface TextureSink {
         void extract(Minecraft mc, BlockPos pos, BlockState state, float partial, int alpha);
         default void extractEntity(Minecraft mc, Entity entity, float partial, int alpha) {}
@@ -167,11 +161,15 @@ public final class VeilReach {
         return new Scene(visible, pickable);
     }
 
-    private static Aim aimed(Minecraft mc, Targets.Sight sight, float part, double reach, double entityReach) {
-        if (vanillaWins(mc)) return null;
-        Vec3 eye = sight.eye();
-        Vec3 end = eye.add(mc.player.getViewVector(part).scale(prefs.values().visionDistance));
-        Targets.Hit target = sight.trace(end, null);
+    private static Targets.Hit look(Minecraft mc, Targets.Sight sight, float part) {
+        if (mc.hitResult instanceof BlockHitResult hit && hit.isWorldBorderHit()) {
+            return new Targets.Hit(null, false);
+        }
+        Vec3 end = sight.eye().add(mc.player.getViewVector(part).scale(prefs.values().visionDistance));
+        return sight.trace(end, null);
+    }
+
+    private static Aim aimed(Minecraft mc, Targets.Hit target, Vec3 eye, double reach, double entityReach) {
         if (!target.occluded()) return null;
         if (target.result() instanceof EntityHitResult hit) {
             Entity e = hit.getEntity();
@@ -234,14 +232,16 @@ public final class VeilReach {
         scan(world, player, eye, vision);
         Scene scene = entities(mc, eye, part, vision);
         var sight = new Targets.Sight(world, ctx, eye, scene.pickable());
-        Aim aim = aimed(mc, sight, part, reach, entityReach);
+        Targets.Hit target = look(mc, sight, part);
+        Aim aim = aimed(mc, target, eye, reach, entityReach);
         if (aim != null && aim.key() instanceof BlockPos p && !nearby.contains(p)) nearby.add(p);
         boolean drawn = false;
         BlockPos direct = mc.hitResult instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK
             ? h.getBlockPos() : null;
         var frustum=mc.gameRenderer==null?null:mc.gameRenderer.mainCamera().getCullFrustum();
         for (BlockPos pos : nearby) {
-            if (pos.equals(direct)) continue;
+            boolean onOccludedRay = target.hiddenAt(pos);
+            if (!onOccludedRay && pos.equals(direct)) continue;
             boolean targeted = aim != null && pos.equals(aim.key());
             if (!targeted && frustum!=null && !frustum.isVisible(new AABB(pos).inflate(.6))) continue;
             if (!world.getWorldBorder().isWithinBounds(pos)) continue;
@@ -250,7 +250,7 @@ public final class VeilReach {
             VoxelShape shape = state.getShape(world, pos, ctx);
             if (shape.isEmpty()) continue;
             double dist = Math.sqrt(shape.bounds().move(pos).distanceToSqr(eye));
-            if (targeted || (dist <= vision && sight.hidden(pos, shape, vision))) {
+            if (onOccludedRay || (dist <= vision && sight.hidden(pos, shape, vision))) {
                 outline(mc, targeted ? aim : null, dist, vision).draw(pos, shape);
                 drawn |= targeted;
                 int alpha = Outline.textureAlpha(prefs, dist, vision);
@@ -260,12 +260,14 @@ public final class VeilReach {
         Vec3 camera = mc.gameRenderer == null ? eye : mc.gameRenderer.mainCamera().position();
         for (Targets.Candidate candidate : scene.visible()) {
             Entity entity = candidate.entity();
-            if (mc.hitResult instanceof EntityHitResult directHit && directHit.getEntity() == entity) continue;
+            boolean onOccludedRay = target.occluded() && target.result() instanceof EntityHitResult hit
+                && hit.getEntity() == entity;
+            if (!onOccludedRay && mc.hitResult instanceof EntityHitResult directHit && directHit.getEntity() == entity) continue;
             AABB box = candidate.box();
             double dist = Math.sqrt(box.distanceToSqr(eye));
             if (dist > vision) continue;
             boolean targeted = aim != null && aim.result() instanceof EntityHitResult h && h.getEntity() == entity;
-            if (!targeted) {
+            if (!onOccludedRay) {
                 Vec3 center = box.getCenter();
                 Vec3 front = box.clip(eye, center).orElse(null);
                 if (front == null) continue;
@@ -348,9 +350,10 @@ public final class VeilReach {
         var player = mc.player;
         Vec3 eye = player.getEyePosition();
         double reach = player.blockInteractionRange(), er = player.entityInteractionRange();
-        if (vanillaWins(mc) || !Double.isFinite(reach) || !Double.isFinite(er)) return null;
+        if (!Double.isFinite(reach) || !Double.isFinite(er)) return null;
         var scene = entities(mc, eye, 1, prefs.values().visionDistance);
-        return aimed(mc, new Targets.Sight(mc.level, CollisionContext.of(player), eye, scene.pickable()), 1, reach, er);
+        var sight = new Targets.Sight(mc.level, CollisionContext.of(player), eye, scene.pickable());
+        return aimed(mc, look(mc, sight, 1), eye, reach, er);
     }
 
     public static HitResult attack(Minecraft mc) {

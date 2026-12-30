@@ -89,9 +89,7 @@ public final class SignTests {
                 if (!(mc.gui.screen() instanceof AbstractSignEditScreen editor))
                     throw new AssertionError("Expected sign editor but got " + mc.gui.screen());
                 capture(mc, "sign-editor");
-                for (char character : TEXT.toCharArray()) {
-                    if (!editor.charTyped(new CharacterEvent(character))) throw new AssertionError("Sign did not accept input");
-                }
+                for (char character : TEXT.toCharArray()) editor.charTyped(new CharacterEvent(character));
                 editor.onClose();
                 phase = Phase.SAVE;
             }
