@@ -30,6 +30,7 @@ public class Scene {
                     +" / "+level.getBlockState(WALL)+" / "+level.getBlockState(REAR));
     }
     static java.util.concurrent.CompletableFuture<Void> reload;
+    static Runnable restoreAimDwell;
     static int state=0, calls=0;
     static long start=System.nanoTime(), next=0;
     static volatile int pics;
@@ -148,6 +149,19 @@ public class Scene {
         if(state==2){
             System.out.println("CHECK pixel view "+mc.player.getEyePosition()+" "+mc.hitResult);
             dev.veilreach.KeyTests.run();
+            restoreAimDwell=dev.veilreach.GuiTests.extendAimDwell();
+            state=24;next=ms+1100;return;
+        }
+        if(state==24) {
+            snap(mc,"aim-progress");
+            state=25;return;
+        }
+        if(state==25 && pics>=1) {
+            restoreAimDwell.run();
+            pics=0;
+            state=26;next=ms+850;return;
+        }
+        if(state==26) {
             snap(mc,"gallery");
             state=20;
             next=ms+450;

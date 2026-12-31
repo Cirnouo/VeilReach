@@ -55,9 +55,10 @@ public final class VeilReach {
     }
     private static final Focus focus = new Focus(), attackFocus = new Focus();
     private static int ready;
+    private static float cueProgress = Cue.HIDDEN;
     static int readyButtons() { return ready; }
     public static void drawCue(net.minecraft.client.gui.GuiGraphicsExtractor g) {
-        Cue.draw(g, prefs, readyButtons(), g.guiWidth()/2, g.guiHeight()/2+15);
+        Cue.draw(g, prefs, readyButtons(), cueProgress, g.guiWidth()/2, g.guiHeight()/2+15);
     }
 
     private static Outline outline(Minecraft mc, Aim aim, double dist, int vision) {
@@ -66,6 +67,7 @@ public final class VeilReach {
     }
     private static void clearFocus() {
         ready = 0;
+        cueProgress = Cue.HIDDEN;
         focus.clear();
         attackFocus.clear();
     }
@@ -290,6 +292,7 @@ public final class VeilReach {
     }
 
     private static float progress(Minecraft mc, Aim aim) {
+        cueProgress = Cue.HIDDEN;
         if (mining != null) {
             // Keep the active block visible, but don't arm another click during a break.
             if (mining.pos().equals(aim.key()) && mining.valid(mc) && aim.attack() != null) {
@@ -308,17 +311,19 @@ public final class VeilReach {
         float use = step(focus, mc.options.keyUse, aim.key(), aim.use() ? aim.kind() : null, now);
         float attack = step(attackFocus, mc.options.keyAttack, aim.key(), aim.attack(), now);
         ready = (attack == 1 ? Cue.ATTACK : 0) | (use == 1 ? Cue.USE : 0);
-        return Math.max(attack, use);
+        float progress = Math.max(attack, use);
+        if (ready == 0) cueProgress = progress;
+        return Math.max(0, progress);
     }
 
     private static float step(Focus timer, KeyMapping key, Object target, Object kind, long now) {
         if (kind != null) {
             if (((KeyMappingAccessor)key).veilreach$queuedClicks() > 0)
-                return timer.pending(target, kind, now);
+                return timer.pending(target, kind, now) == 1 ? 1 : Cue.HIDDEN;
             if (!key.isDown()) return timer.frame(target, kind, now, prefs.dwellMs());
         }
         timer.clear();
-        return 0;
+        return Cue.HIDDEN;
     }
 
     private static void consumed(int bit) {
@@ -327,6 +332,7 @@ public final class VeilReach {
     }
 
     private static Aim claim(Minecraft mc, boolean attack) {
+        cueProgress = Cue.HIDDEN;
         LocalPlayer player = mc.player;
         if (player.isHandsBusy() || player.isUsingItem() || mc.gameMode.isDestroying()) {
             clearFocus();

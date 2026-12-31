@@ -298,6 +298,14 @@ public final class GuiTests {
         check(settings.preview.getValueRelative()==.1,"preview preserved on reload");
         dialog.accept();
     }
+    public static Runnable extendAimDwell() {
+        Settings previous = VeilReach.settings();
+        var draft = previous.edit();
+        draft.dwellMs = 4500;
+        VeilReach.apply(new Settings(draft));
+        return () -> VeilReach.apply(previous);
+    }
+
     public static void checkPack(Minecraft mc) {
         check(settings.readDraft().nearModelTransparency==17 && settings.draft.blocks.equals(before),
             "pack reload lost preferences");

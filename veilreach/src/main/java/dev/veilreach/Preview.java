@@ -101,7 +101,7 @@ final class Preview implements ISliderCallback {
             for (int n=0;n<thickness;n++)
                 g.outline(x+b-halfWidth-n,entityY-halfHeight-n,2*(halfWidth+n),2*(halfHeight+n),line.color());
         }
-        if (progress>=1) Cue.draw(g,settings,Cue.ATTACK|Cue.USE,mx,my+9);
+        if (target!=null) Cue.draw(g,settings,progress>=1 ? Cue.ATTACK|Cue.USE : 0,progress,mx,my+9);
     }
 
     private static void wall(GuiGraphicsExtractor g,int left,int right,int top,int bottom) {

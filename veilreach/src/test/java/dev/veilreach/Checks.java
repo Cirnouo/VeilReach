@@ -164,6 +164,7 @@ public final class Checks implements BlockGetter {
 
     private void style() {
         var s = Settings.DEFAULT;
+        check(Cue.trackColor(0xff282828)==0xffe8e8e8, "custom dark aim color stays visible on the track");
         check(Outline.textureAlpha(s,2,4)==143 && Outline.style(s,2,4,0).color()>>>24==140,"independent midpoints");
         var copy=s.edit();
         copy.nearOutlineTransparency=copy.farOutlineTransparency=100;

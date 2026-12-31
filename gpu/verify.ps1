@@ -49,6 +49,20 @@ foreach ($name in 'near','entities','mining','wall') {
     } finally { $hud.Dispose() }
 }
 Write-Host 'MOUSE ICON PASS hover timing, pointer tracking, exit, compact layout and in-world HUD'
+$aimProgress=[Drawing.Bitmap]::new("$Run/screenshots/aim-progress.png")
+try {
+    $filled=Test-LockPixel $aimProgress 533 400
+    $empty=Test-LockPixel $aimProgress 554 400
+    $mouse=(Test-LockPixel $aimProgress 538 394) -or (Test-LockPixel $aimProgress 550 394)
+    if (!$filled -or $empty -or $mouse) {
+        throw 'Expected a partially filled bar at the mouse cue position during aim'
+    }
+    $track=$aimProgress.GetPixel(554,400)
+    if ([Math]::Abs($track.R-40) -gt 2 -or [Math]::Abs($track.G-40) -gt 2 -or [Math]::Abs($track.B-40) -gt 2) {
+        throw 'Missing the empty part of the aim progress track'
+    }
+} finally { $aimProgress.Dispose() }
+Write-Host 'AIM PROGRESS PASS in-world progress bar and mouse cue'
 if ($Log -match 'RELOAD PASS') {
     foreach ($name in 'preview-default','preview-pack','preview-restored','world-pack','world-restored') {
         if ((Get-Item -LiteralPath "$Run/screenshots/$name.png").Length -lt 1024) { throw "Missing or empty screenshot $name" }
