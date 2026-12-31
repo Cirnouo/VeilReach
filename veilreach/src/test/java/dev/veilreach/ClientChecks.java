@@ -6,6 +6,8 @@ import java.nio.file.*;
 import java.util.*;
 import net.minecraft.client.*;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
@@ -35,8 +37,9 @@ final class ClientChecks {
     static final ObjenesisStd factory = new ObjenesisStd();
     static class Client extends Minecraft {
         Client() { super(null); }
-        boolean inactive;
+        boolean inactive, paused;
         @Override public boolean isWindowActive() { return !inactive; }
+        @Override public boolean isPaused() { return paused; }
         @Override public Entity getCameraEntity() { return player; }
         @Override public DeltaTracker getDeltaTracker() { return DeltaTracker.ONE; }
     }
@@ -628,7 +631,7 @@ final class ClientChecks {
         miningChecks();
         entityOcclusionChecks();
         copperChestOutlineChecks();
-        inventoryOverlayChecks();
+        screenOverlayChecks();
         denseSceneChecks();
         System.out.println("CLIENT CHECKS PASS");
     }
@@ -657,33 +660,37 @@ final class ClientChecks {
         System.out.println("OFF-AXIS COPPER CHEST PASS");
     }
 
-    private void inventoryOverlayChecks() throws Exception {
+    private void screenOverlayChecks() throws Exception {
         VeilReach.apply(Settings.DEFAULT);
         blocks.put(wall, Blocks.STONE.defaultBlockState());
         blocks.put(front, Blocks.CHEST.defaultBlockState());
         for (var type : List.of(InventoryScreen.class, CreativeModeInventoryScreen.class, ContainerScreen.class,
-                HopperScreen.class, ShulkerBoxScreen.class)) {
+                HopperScreen.class, ShulkerBoxScreen.class, LecternScreen.class, ChatScreen.class, PauseScreen.class)) {
             arm();
             var screen = factory.newInstance(type);
             set(mc.gui, Gui.class, "screen", screen);
+            mc.paused = screen instanceof PauseScreen;
             var lines = frame();
             check(lines.size() == 12 && preview.containsKey(front) && VeilReach.readyButtons() == 0
                 && lines.stream().noneMatch(line -> line.color() == 0xffffbc18),
                 type.getSimpleName() + " keeps the normal overlay without a mouse lock");
             set(mc.gui, Gui.class, "screen", null);
+            if (mc.paused) {
+                check(frame().size() == 12 && VeilReach.readyButtons() == 0, "pause can outlast the screen");
+                Thread.sleep(Settings.DEFAULT.dwellMs() + 15);
+                check(frame().size() == 12 && VeilReach.readyButtons() == 0, "a paused frame cannot arm after dwell");
+                mc.paused = false;
+            }
             check(frame().size() == 12 && VeilReach.readyButtons() == 0,
                 "closing " + type.getSimpleName() + " starts a fresh dwell");
             set(mc.gui, Gui.class, "screen", screen);
             check(!VeilReach.use(mc,true) && VeilReach.attack(mc) == null,
-                type.getSimpleName() + " leaves inventory input alone");
+                type.getSimpleName() + " leaves screen input alone");
             set(mc.gui, Gui.class, "screen", null);
         }
 
-        set(mc.gui, Gui.class, "screen", factory.newInstance(LecternScreen.class));
-        check(frame().isEmpty() && preview.isEmpty(), "the lectern book screen suppresses the world overlay");
-        set(mc.gui, Gui.class, "screen", null);
         blocks.clear();
-        System.out.println("INVENTORY BACKGROUND PASS");
+        System.out.println("WORLD SCREEN BACKGROUND PASS");
     }
 
     private void denseSceneChecks() {

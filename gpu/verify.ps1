@@ -63,26 +63,33 @@ try {
     }
 } finally { $aimProgress.Dispose() }
 Write-Host 'AIM PROGRESS PASS in-world progress bar and mouse cue'
-foreach ($inventory in 'container','hopper','furnace','shulker') {
-    $inventoryWithOverlay=[Drawing.Bitmap]::new("$Run/screenshots/$inventory-background.png")
-    $inventoryWithoutOverlay=[Drawing.Bitmap]::new("$Run/screenshots/$inventory-background-disabled.png")
+foreach ($screen in 'container','hopper','furnace','shulker','pause') {
+    $withOverlay=[Drawing.Bitmap]::new("$Run/screenshots/$screen-background.png")
+    $withoutOverlay=[Drawing.Bitmap]::new("$Run/screenshots/$screen-background-disabled.png")
     try {
         $changed=0
         for ($y=90;$y -lt 600;$y+=4) {
             for ($x=24;$x -lt 1064;$x+=4) {
-                # Exclude the inventory panel and sample the exposed world on both sides.
+                # Exclude the center panel and sample the exposed world on both sides.
                 if ($x -ge 344 -and $x -le 744) { continue }
-                $on=$inventoryWithOverlay.GetPixel($x,$y)
-                $off=$inventoryWithoutOverlay.GetPixel($x,$y)
-                if ($on.B-$on.R -gt 25 -and $on.B-$off.B -gt 15) { $changed++ }
+                $on=$withOverlay.GetPixel($x,$y)
+                $off=$withoutOverlay.GetPixel($x,$y)
+                if ($screen -eq 'pause') {
+                    # The vanilla pause blur mixes the outline with neighboring colors.
+                    $delta=[Math]::Max([Math]::Abs($on.R-$off.R),[Math]::Max([Math]::Abs($on.G-$off.G),[Math]::Abs($on.B-$off.B)))
+                    if ($delta -gt 15) { $changed++ }
+                } elseif ($on.B-$on.R -gt 25 -and $on.B-$off.B -gt 15) {
+                    $changed++
+                }
             }
         }
-        if ($changed -lt 60) { throw "Missing $inventory background overlay ($changed changed blue samples)" }
+        $minimum=if ($screen -eq 'pause') { 500 } else { 60 }
+        if ($changed -lt $minimum) { throw "Missing $screen background overlay ($changed changed samples)" }
     } finally {
-        $inventoryWithOverlay.Dispose()
-        $inventoryWithoutOverlay.Dispose()
+        $withOverlay.Dispose()
+        $withoutOverlay.Dispose()
     }
-    Write-Host "INVENTORY BACKGROUND GRAPHICS PASS $inventory"
+    Write-Host "WORLD SCREEN BACKGROUND GRAPHICS PASS $screen"
 }
 if ($Log -match 'RELOAD PASS') {
     foreach ($name in 'preview-default','preview-pack','preview-restored','world-pack','world-restored') {

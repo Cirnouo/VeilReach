@@ -2,6 +2,7 @@ package check;
 import java.util.*;
 import dev.veilreach.SignTests;
 import net.minecraft.client.*;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
@@ -41,7 +42,7 @@ public class Scene {
     }
     static java.util.concurrent.CompletableFuture<Void> reload;
     static Runnable restoreAimDwell;
-    static Runnable restoreContainerOverlay;
+    static Runnable restoreBackgroundOverlay;
     private record ContainerCheck(String name, Class<? extends Screen> screen, MenuConstructor menu) {}
     private static final List<ContainerCheck> extraContainers = List.of(
         new ContainerCheck("hopper", HopperScreen.class, (id, inventory, player) -> new HopperMenu(id, inventory)),
@@ -49,7 +50,7 @@ public class Scene {
         new ContainerCheck("shulker", ShulkerBoxScreen.class, (id, inventory, player) -> new ShulkerBoxMenu(id, inventory))
     );
     private static int nextContainer;
-    private static String containerName = "container";
+    private static String backgroundName = "container";
     static int state=0, calls=0;
     static long start=System.nanoTime(), next=0;
     static volatile int pics;
@@ -251,23 +252,28 @@ public class Scene {
         if(state==7){
             System.out.println("CHECK result screen "+mc.gui.screen());
             assertContainer(mc);
-            snap(mc,containerName+"-background");
+            snap(mc,backgroundName+"-background");
             state=71;return;
         }
         if(state==71 && pics>=5) {
-            restoreContainerOverlay=dev.veilreach.GuiTests.suppressOverlay();
+            restoreBackgroundOverlay=dev.veilreach.GuiTests.suppressOverlay();
             state=72;next=ms+350;return;
         }
         if(state==72) {
-            snap(mc,containerName+"-background-disabled");
+            if (backgroundName.equals("pause") && (!(mc.gui.screen() instanceof PauseScreen) || !mc.isPaused()))
+                throw new AssertionError("The game must still be paused for the comparison");
+            snap(mc,backgroundName+"-background-disabled");
             state=73;return;
         }
         if(state==73 && pics>=6) {
-            restoreContainerOverlay.run();
+            restoreBackgroundOverlay.run();
             pics-=2; // Preserve the count expected by the subsequent screenshots.
-            mc.player.closeContainer();
-            if (nextContainer < extraContainers.size()) {
-                state=74;next=ms+350;return;
+            if (backgroundName.equals("pause")) {
+                mc.gui.screen().onClose();
+            } else {
+                mc.player.closeContainer();
+                state=nextContainer < extraContainers.size() ? 74 : 76;
+                next=ms+350;return;
             }
             server.execute(()->{
                 var p=server.getPlayerList().getPlayers().getFirst();
@@ -296,9 +302,23 @@ public class Scene {
         if(state==75) {
             var check = extraContainers.get(nextContainer);
             if (!check.screen().isInstance(mc.gui.screen())) return;
-            containerName=check.name();
+            backgroundName=check.name();
             nextContainer++;
-            snap(mc,containerName+"-background");
+            snap(mc,backgroundName+"-background");
+            state=71;return;
+        }
+        if(state==76) {
+            mc.pauseGame(false);
+            state=77;next=ms+350;return;
+        }
+        if(state==77 && mc.gui.screen() instanceof PauseScreen && mc.isPaused()) {
+            state=78;next=ms+350;return;
+        }
+        if(state==78) {
+            if (!(mc.gui.screen() instanceof PauseScreen) || !mc.isPaused())
+                throw new AssertionError("Expected a rendered frame in the single-player pause menu");
+            backgroundName="pause";
+            snap(mc,backgroundName+"-background");
             state=71;return;
         }
         if(state==8) {

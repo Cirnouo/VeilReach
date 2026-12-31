@@ -5,7 +5,6 @@ import dev.veilreach.mixin.KeyMappingAccessor;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -130,11 +129,15 @@ public final class VeilReach {
     private static boolean canRenderOverlay(Minecraft mc) {
         return prefs.enabled() && prefs.values().visionDistance > 0 && mc.player != null && mc.level != null && mc.gameMode != null
             && mc.getCameraEntity() == mc.player && mc.player.isAlive() && !mc.player.isSpectator()
-            && !mc.isPaused() && mc.isWindowActive() && mc.gui.overlay() == null;
+            && mc.isWindowActive() && mc.gui.overlay() == null;
+    }
+
+    private static boolean allowsAim(Minecraft mc) {
+        return !mc.isPaused() && mc.gui.screen() == null;
     }
 
     private static boolean active(Minecraft mc) {
-        return canRenderOverlay(mc) && mc.gui.screen() == null;
+        return canRenderOverlay(mc) && allowsAim(mc);
     }
 
     public interface TextureSink {
@@ -222,12 +225,8 @@ public final class VeilReach {
 
     public static void render(Minecraft mc, TextureSink textures) {
         if (!canRenderOverlay(mc)) { reset(); return; }
-        var screen = mc.gui.screen();
-        if (screen != null) {
-            if (!(screen instanceof AbstractContainerScreen<?>)) {
-                reset();
-                return;
-            }
+        boolean aiming = allowsAim(mc);
+        if (!aiming) {
             clearFocus();
             consumedPress = false;
         }
@@ -249,7 +248,7 @@ public final class VeilReach {
         Scene scene = entities(mc, eye, part, vision);
         var sight = new Targets.Sight(world, ctx, eye, scene.pickable());
         Targets.Hit target = look(mc, sight, part);
-        Aim aim = screen == null ? aimed(mc, target, eye, reach, entityReach) : null;
+        Aim aim = aiming ? aimed(mc, target, eye, reach, entityReach) : null;
         if (aim != null && aim.key() instanceof BlockPos p && !nearby.contains(p)) nearby.add(p);
         boolean drawn = false;
         BlockPos direct = mc.hitResult instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK
@@ -298,7 +297,7 @@ public final class VeilReach {
             int alpha = Outline.textureAlpha(prefs, dist, vision);
             if (alpha > 0) textures.extractEntity(mc, entity, part, alpha);
         }
-        if (screen == null && !drawn) clearFocus();
+        if (aiming && !drawn) clearFocus();
         if (drawn && !checkedOutline) {
             checkedOutline = true;
             LOG.info("[VeilReach] First behind-wall target acquired, outline submitted");
