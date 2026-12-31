@@ -306,6 +306,12 @@ public final class GuiTests {
         return () -> VeilReach.apply(previous);
     }
 
+    public static Runnable suppressOverlay() {
+        Settings previous = VeilReach.settings();
+        VeilReach.apply(previous.toggle());
+        return () -> VeilReach.apply(previous);
+    }
+
     public static void checkPack(Minecraft mc) {
         check(settings.readDraft().nearModelTransparency==17 && settings.draft.blocks.equals(before),
             "pack reload lost preferences");

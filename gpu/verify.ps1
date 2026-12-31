@@ -63,6 +63,25 @@ try {
     }
 } finally { $aimProgress.Dispose() }
 Write-Host 'AIM PROGRESS PASS in-world progress bar and mouse cue'
+$inventoryWithOverlay=[Drawing.Bitmap]::new("$Run/screenshots/container-background.png")
+$inventoryWithoutOverlay=[Drawing.Bitmap]::new("$Run/screenshots/container-background-disabled.png")
+try {
+    $changed=0
+    for ($y=90;$y -lt 600;$y+=4) {
+        for ($x=24;$x -lt 1064;$x+=4) {
+            # Exclude the inventory panel and sample the exposed world on both sides.
+            if ($x -ge 344 -and $x -le 744) { continue }
+            $on=$inventoryWithOverlay.GetPixel($x,$y)
+            $off=$inventoryWithoutOverlay.GetPixel($x,$y)
+            if ($on.B-$on.R -gt 25 -and $on.B-$off.B -gt 15) { $changed++ }
+        }
+    }
+    if ($changed -lt 60) { throw "Missing inventory background overlay ($changed changed blue samples)" }
+} finally {
+    $inventoryWithOverlay.Dispose()
+    $inventoryWithoutOverlay.Dispose()
+}
+Write-Host 'INVENTORY BACKGROUND GRAPHICS PASS'
 if ($Log -match 'RELOAD PASS') {
     foreach ($name in 'preview-default','preview-pack','preview-restored','world-pack','world-restored') {
         if ((Get-Item -LiteralPath "$Run/screenshots/$name.png").Length -lt 1024) { throw "Missing or empty screenshot $name" }

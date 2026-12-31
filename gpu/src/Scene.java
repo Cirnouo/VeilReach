@@ -31,6 +31,7 @@ public class Scene {
     }
     static java.util.concurrent.CompletableFuture<Void> reload;
     static Runnable restoreAimDwell;
+    static Runnable restoreContainerOverlay;
     static int state=0, calls=0;
     static long start=System.nanoTime(), next=0;
     static volatile int pics;
@@ -232,6 +233,20 @@ public class Scene {
         if(state==7){
             System.out.println("CHECK result screen "+mc.gui.screen());
             assertContainer(mc);
+            snap(mc,"container-background");
+            state=71;return;
+        }
+        if(state==71 && pics>=5) {
+            restoreContainerOverlay=dev.veilreach.GuiTests.suppressOverlay();
+            state=72;next=ms+350;return;
+        }
+        if(state==72) {
+            snap(mc,"container-background-disabled");
+            state=73;return;
+        }
+        if(state==73 && pics>=6) {
+            restoreContainerOverlay.run();
+            pics-=2; // Preserve the count expected by the subsequent screenshots.
             mc.player.closeContainer();
             server.execute(()->{
                 var p=server.getPlayerList().getPlayers().getFirst();
