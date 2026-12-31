@@ -10,6 +10,8 @@ import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.LecternScreen;
+import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.client.multiplayer.*;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -659,26 +661,26 @@ final class ClientChecks {
         VeilReach.apply(Settings.DEFAULT);
         blocks.put(wall, Blocks.STONE.defaultBlockState());
         blocks.put(front, Blocks.CHEST.defaultBlockState());
-        arm();
-
-        for (var type : List.of(InventoryScreen.class, CreativeModeInventoryScreen.class, ContainerScreen.class)) {
+        for (var type : List.of(InventoryScreen.class, CreativeModeInventoryScreen.class, ContainerScreen.class,
+                HopperScreen.class, ShulkerBoxScreen.class)) {
+            arm();
             var screen = factory.newInstance(type);
             set(mc.gui, Gui.class, "screen", screen);
             var lines = frame();
             check(lines.size() == 12 && preview.containsKey(front) && VeilReach.readyButtons() == 0
                 && lines.stream().noneMatch(line -> line.color() == 0xffffbc18),
                 type.getSimpleName() + " keeps the normal overlay without a mouse lock");
-            if (type == InventoryScreen.class) {
-                set(mc.gui, Gui.class, "screen", null);
-                check(frame().size() == 12 && VeilReach.readyButtons() == 0, "closing the inventory starts a fresh dwell");
-                set(mc.gui, Gui.class, "screen", screen);
-            }
+            set(mc.gui, Gui.class, "screen", null);
+            check(frame().size() == 12 && VeilReach.readyButtons() == 0,
+                "closing " + type.getSimpleName() + " starts a fresh dwell");
+            set(mc.gui, Gui.class, "screen", screen);
             check(!VeilReach.use(mc,true) && VeilReach.attack(mc) == null,
                 type.getSimpleName() + " leaves inventory input alone");
+            set(mc.gui, Gui.class, "screen", null);
         }
 
-        set(mc.gui, Gui.class, "screen", factory.newInstance(HopperScreen.class));
-        check(frame().isEmpty() && preview.isEmpty(), "the hopper screen still suppresses the world overlay");
+        set(mc.gui, Gui.class, "screen", factory.newInstance(LecternScreen.class));
+        check(frame().isEmpty() && preview.isEmpty(), "the lectern book screen suppresses the world overlay");
         set(mc.gui, Gui.class, "screen", null);
         blocks.clear();
         System.out.println("INVENTORY BACKGROUND PASS");

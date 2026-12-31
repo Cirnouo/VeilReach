@@ -5,9 +5,7 @@ import dev.veilreach.mixin.KeyMappingAccessor;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.inventory.ContainerScreen;
-import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -226,8 +224,7 @@ public final class VeilReach {
         if (!canRenderOverlay(mc)) { reset(); return; }
         var screen = mc.gui.screen();
         if (screen != null) {
-            if (!(screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen
-                    || screen instanceof ContainerScreen)) {
+            if (!(screen instanceof AbstractContainerScreen<?>)) {
                 reset();
                 return;
             }

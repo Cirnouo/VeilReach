@@ -2,8 +2,18 @@ package check;
 import java.util.*;
 import dev.veilreach.SignTests;
 import net.minecraft.client.*;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
+import net.minecraft.client.gui.screens.inventory.HopperScreen;
+import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.core.*;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.inventory.FurnaceMenu;
+import net.minecraft.world.inventory.HopperMenu;
+import net.minecraft.world.inventory.MenuConstructor;
+import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.levelgen.WorldOptions;
@@ -32,6 +42,14 @@ public class Scene {
     static java.util.concurrent.CompletableFuture<Void> reload;
     static Runnable restoreAimDwell;
     static Runnable restoreContainerOverlay;
+    private record ContainerCheck(String name, Class<? extends Screen> screen, MenuConstructor menu) {}
+    private static final List<ContainerCheck> extraContainers = List.of(
+        new ContainerCheck("hopper", HopperScreen.class, (id, inventory, player) -> new HopperMenu(id, inventory)),
+        new ContainerCheck("furnace", FurnaceScreen.class, (id, inventory, player) -> new FurnaceMenu(id, inventory)),
+        new ContainerCheck("shulker", ShulkerBoxScreen.class, (id, inventory, player) -> new ShulkerBoxMenu(id, inventory))
+    );
+    private static int nextContainer;
+    private static String containerName = "container";
     static int state=0, calls=0;
     static long start=System.nanoTime(), next=0;
     static volatile int pics;
@@ -233,7 +251,7 @@ public class Scene {
         if(state==7){
             System.out.println("CHECK result screen "+mc.gui.screen());
             assertContainer(mc);
-            snap(mc,"container-background");
+            snap(mc,containerName+"-background");
             state=71;return;
         }
         if(state==71 && pics>=5) {
@@ -241,13 +259,16 @@ public class Scene {
             state=72;next=ms+350;return;
         }
         if(state==72) {
-            snap(mc,"container-background-disabled");
+            snap(mc,containerName+"-background-disabled");
             state=73;return;
         }
         if(state==73 && pics>=6) {
             restoreContainerOverlay.run();
             pics-=2; // Preserve the count expected by the subsequent screenshots.
             mc.player.closeContainer();
+            if (nextContainer < extraContainers.size()) {
+                state=74;next=ms+350;return;
+            }
             server.execute(()->{
                 var p=server.getPlayerList().getPlayers().getFirst();
                 var level=p.level();
@@ -265,6 +286,20 @@ public class Scene {
                 p.teleportTo(level,0.5,100,0.25,Set.of(),0f,0f,false);
             });
             state=8;next=ms+1550;return;
+        }
+        if(state==74) {
+            var check = extraContainers.get(nextContainer);
+            server.execute(()->server.getPlayerList().getPlayers().getFirst().openMenu(
+                new SimpleMenuProvider(check.menu(), Component.literal(check.name()))));
+            state=75;next=ms+500;return;
+        }
+        if(state==75) {
+            var check = extraContainers.get(nextContainer);
+            if (!check.screen().isInstance(mc.gui.screen())) return;
+            containerName=check.name();
+            nextContainer++;
+            snap(mc,containerName+"-background");
+            state=71;return;
         }
         if(state==8) {
             var proxy=new RemotePlayer(mc.level,new com.mojang.authlib.GameProfile(UUID.fromString("00000000-0000-0000-0000-000000000123"),"Preview"));
