@@ -17,6 +17,7 @@ import net.minecraft.world.flag.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -43,7 +44,8 @@ final class ClientChecks {
     }
     static class User extends LocalPlayer {
         User() { super(null,null,null,null,null,null,false,null,null); }
-        @Override public float getViewXRot(float t) { return 0; }
+        float pitch;
+        @Override public float getViewXRot(float t) { return pitch; }
         boolean offAxis;
         @Override public float getViewYRot(float t) { return offAxis ? -110 : -90; }
         @Override public boolean isAlive() { return true; }
@@ -207,7 +209,7 @@ final class ClientChecks {
             return;
         }
         mc.crosshairPickEntity = null;
-        mc.hitResult = mc.level.clip(new net.minecraft.world.level.ClipContext(eye,eye.add(user.range,0,0),
+        mc.hitResult = mc.level.clip(new net.minecraft.world.level.ClipContext(eye,eye.add(user.getViewVector(1).scale(user.range)),
             net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, CollisionContext.empty()));
     }
     final Map<BlockPos,BlockState> preview = new HashMap<>();
@@ -619,8 +621,33 @@ final class ClientChecks {
         check(VeilReach.attack(mc)!=null && VeilReach.readyButtons()==0 && !VeilReach.use(mc,true),"independent attack clears last half");
         miningChecks();
         entityOcclusionChecks();
+        copperChestOutlineChecks();
         denseSceneChecks();
         System.out.println("CLIENT CHECKS PASS");
+    }
+
+    private void copperChestOutlineChecks() {
+        var settings = Settings.DEFAULT.edit();
+        settings.dwellMs = 0;
+        settings.blocks = Set.of("minecraft:copper_chest");
+        VeilReach.apply(new Settings(settings));
+        blocks.put(wall, Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+        blocks.put(back, Blocks.COPPER_CHEST.weathering().unaffected().defaultBlockState());
+
+        user.pitch = -6;
+        check(frame().size() == 12 && preview.containsKey(back) && (VeilReach.readyButtons() & Cue.USE) != 0,
+            "copper chest upper edge locks through the slab");
+        user.offAxis = true;
+        var passive = frame();
+        check(passive.size() == 12 && preview.containsKey(back) && VeilReach.readyButtons() == 0
+            && passive.stream().noneMatch(line -> line.color() == 0xffffbc18),
+            "off-axis copper chest keeps its normal outline without a click lock");
+        blocks.remove(wall);
+        check(frame().isEmpty() && VeilReach.readyButtons() == 0, "unobstructed off-axis chest needs no outline");
+        user.pitch = 0;
+        user.offAxis = false;
+        blocks.clear();
+        System.out.println("OFF-AXIS COPPER CHEST PASS");
     }
 
     private void denseSceneChecks() {

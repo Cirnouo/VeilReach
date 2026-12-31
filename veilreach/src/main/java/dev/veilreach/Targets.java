@@ -87,18 +87,39 @@ final class Targets {
             return new Hit(nearest == null ? block : new EntityHitResult(nearest, location), occluder < best);
         }
 
-        // An off-axis target may have a hollow outline. Sample its component boxes
-        // if the center ray finds no target.
         boolean hidden(BlockPos pos, VoxelShape shape, double reach) {
             Vec3 offset = Vec3.atLowerCornerOf(pos);
             Hit center = toward(offset.add(shape.bounds().getCenter()), reach);
-            if (center.result() != null) return center.hiddenAt(pos);
+            if (center.hiddenAt(pos)) return true;
+            boolean centerHit = center.result() != null;
+            boolean fullBlock = Block.isShapeFullBlock(shape);
+            if (fullBlock && centerHit) return false;
 
-            for (AABB box : shape.toAabbs()) {
-                Vec3 nearest = new Vec3(Math.clamp(eye.x - pos.getX(), box.minX, box.maxX),
-                    Math.clamp(eye.y - pos.getY(), box.minY, box.maxY), Math.clamp(eye.z - pos.getZ(), box.minZ, box.maxZ));
+            List<AABB> boxes = shape.toAabbs();
+            Vec3 localEye = eye.subtract(offset);
+            // Keep the existing fallback for hollow shapes when the center misses.
+            // For an inconclusive hit, reserve some of the new budget for corners.
+            int nearestCount = centerHit ? Math.min(8, boxes.size()) : boxes.size();
+            for (int i = 0; i < nearestCount; i++) {
+                AABB box = boxes.get(i);
+                Vec3 nearest = new Vec3(Math.clamp(localEye.x, box.minX, box.maxX),
+                    Math.clamp(localEye.y, box.minY, box.maxY), Math.clamp(localEye.z, box.minZ, box.maxZ));
                 Vec3 inside = nearest.lerp(box.getCenter(), 0.001);
                 if (toward(offset.add(inside), reach).hiddenAt(pos)) return true;
+            }
+            if (fullBlock) return false;
+
+            // The center can go through a gap or stop at a nearer checked target.
+            // Probe inset corners too, keeping extra work bounded for multipart outlines.
+            int probes = centerHit ? 16 - nearestCount : 16;
+            for (AABB box : boxes) {
+                Vec3 middle = box.getCenter();
+                for (int corner = 0; corner < 8; corner++) {
+                    if (probes-- == 0) return false;
+                    Vec3 point = new Vec3((corner & 1) == 0 ? box.minX : box.maxX,
+                        (corner & 2) == 0 ? box.minY : box.maxY, (corner & 4) == 0 ? box.minZ : box.maxZ);
+                    if (toward(offset.add(point.lerp(middle, 0.001)), reach).hiddenAt(pos)) return true;
+                }
             }
             return false;
         }

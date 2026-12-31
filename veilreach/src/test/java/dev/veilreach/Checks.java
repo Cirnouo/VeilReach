@@ -63,6 +63,7 @@ public final class Checks implements BlockGetter {
         var world = new Checks();
         world.blocks();
         world.geometry();
+        world.copperChestEdge();
         world.focus();
         world.style();
         world.settings(); ConfigChecks.run(); LegacyChecks.run(); new ClientChecks().run();
@@ -136,6 +137,29 @@ public final class Checks implements BlockGetter {
         map.put(new BlockPos(-1,0,0),Blocks.STONE.defaultBlockState());
         map.put(new BlockPos(-2,0,0),Blocks.FURNACE.defaultBlockState());
         check(sight(EYE).trace(EYE.add(-4.5,0,0), null).hiddenAt(x(-2)), "negative coordinates");
+    }
+
+    private void copperChestEdge() {
+        map.clear();
+        Block copper = Blocks.COPPER_CHEST.weathering().unaffected();
+        BlockPos near = x(2), far = x(3);
+        BlockPos wallAtEdge = new BlockPos(1,0,-1);
+        put(1,Blocks.STONE);
+        map.put(wallAtEdge,Blocks.STONE.defaultBlockState());
+        put(2,copper);
+        put(3,copper);
+        var sight = sight(new Vec3(0.5,0.5,-0.10));
+        var shape = getBlockState(far).getShape(this,far,CTX);
+        var center = shape.bounds().getCenter().add(3,0,0);
+        check(sight.trace(center,null).hiddenAt(near), "front chest stops the center probe");
+        check(sight.trace(new Vec3(3.075,0.5,0.065),null).hiddenAt(far), "rear copper chest edge remains targetable");
+        check(sight.hidden(far,shape,5), "rear copper chest stays visible through the wall off-axis");
+        put(2,Blocks.BARREL);
+        check(!sight.hidden(far,shape,5), "fully screened rear chest stays hidden");
+        put(2,copper);
+        map.remove(x(1));
+        map.remove(wallAtEdge);
+        check(!sight.hidden(far,shape,5), "clear edge with only another allowlisted chest has no overlay");
     }
 
     private void focus() {
